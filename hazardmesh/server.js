@@ -12,7 +12,7 @@ http.createServer((req,res)=>{
   if(req.method==='POST'&&req.url==='/api/reports'){
     let b='';req.on('data',d=>{b+=d;if(b.length>5000)req.destroy()});
     req.on('end',()=>{try{const e=JSON.parse(b);if(!ok(e))return send(400,'text/plain','bad report');
-      if(!reports.some(r=>r.id===e.id)){const {id,rider,ts,pos,sev,spd,type,mount,sim}=e;reports.push({id,rider,ts:Date.now(),pos:{lat:pos.lat,lon:pos.lon},sev,spd,type,mount,sim:!!sim});if(reports.length>5000)reports.shift();persist()}
+      if(!reports.some(r=>r.id===e.id)){const {id,rider,ts,pos,sev,spd,type,mount,sim}=e;reports.push({id,rider,ts:Date.now(),pos:{lat:pos.lat,lon:pos.lon},sev,spd,type,mount,acc:isFinite(e.acc)?Math.min(Math.max(e.acc,1),100):15,sim:!!sim});if(reports.length>5000)reports.shift();persist()}
       send(200,'application/json','{}')}catch(x){send(400,'text/plain','bad json')}});return}
   send(404,'text/plain','not found');
 }).listen(PORT,()=>console.log('HazardMesh running on http://localhost:'+PORT));

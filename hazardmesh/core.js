@@ -36,22 +36,23 @@ function simulateRide(riderId,mount,onEvent,spdMs,extra){
   for(let i=0;i<len/spdMs*fs;i++){
     const t=i/fs,d=t*spdMs;let m=0.6*gauss();
     for(const h of haz)if(!h.miss)m+=hazSignal(h.k,t-h.d/spdMs,h.A);
-    const pos={lat:SIM_ORIGIN.lat+(d+gauss()*3)/111320,lon:SIM_ORIGIN.lon+gauss()*3/108500};
+    const pos={lat:SIM_ORIGIN.lat+(d+gauss()*3)/111320,lon:SIM_ORIGIN.lon+gauss()*3/108500,acc:6};
     det.push(t,m,0.3,spdMs*3.6,pos);
   }
 }
 function cluster(events,minRiders){
   const cs=[];
   for(const e of events.slice().sort((a,b)=>a.ts-b.ts)){
-    let c=cs.find(c=>dist(c,e.pos)<=15);
-    if(!c){c={lat:e.pos.lat,lon:e.pos.lon,n:0,riders:new Set(),sev:0,spd:0,types:{},first:e.ts,last:e.ts};cs.push(c)}
-    c.lat+=(e.pos.lat-c.lat)/(c.n+1);c.lon+=(e.pos.lon-c.lon)/(c.n+1);
+    const w=1/Math.pow(Math.max(e.acc||10,3),2);
+    let c=cs.find(c=>dist({lat:c.slat/c.sw,lon:c.slon/c.sw},e.pos)<=15);
+    if(!c){c={sw:0,slat:0,slon:0,n:0,riders:new Set(),sev:0,spd:0,types:{},first:e.ts,last:e.ts};cs.push(c)}
+    c.sw+=w;c.slat+=w*e.pos.lat;c.slon+=w*e.pos.lon;
     c.sev+=e.sev;c.spd+=e.spd;c.n++;c.riders.add(e.rider);c.types[e.type]=(c.types[e.type]||0)+1;c.last=Math.max(c.last,e.ts);
   }
   return cs.map(c=>{
     const type=Object.entries(c.types).sort((a,b)=>b[1]-a[1])[0][0],h=new Date(c.last).getHours(),night=(h>=19||h<6)?1.3:1;
     const sev=c.sev/c.n,spd=c.spd/c.n,conf=Math.min(1,c.riders.size/minRiders);
-    return{lat:c.lat,lon:c.lon,type,n:c.n,riders:c.riders.size,sev,spd,conf,confirmed:c.riders.size>=minRiders,first:c.first,risk:sev*(1+spd/40)*night*conf};
+    return{lat:c.slat/c.sw,lon:c.slon/c.sw,err:Math.max(2,1/Math.sqrt(c.sw)),type,n:c.n,riders:c.riders.size,sev,spd,conf,confirmed:c.riders.size>=minRiders,first:c.first,risk:sev*(1+spd/40)*night*conf};
   }).sort((a,b)=>b.risk-a.risk);
 }
 /*END*/
