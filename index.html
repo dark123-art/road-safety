@@ -42,8 +42,9 @@ canvas{width:100%;height:auto;aspect-ratio:720/340;display:block;background:var(
 .tag{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-weight:600;font-size:13px}.hi{background:var(--rd)}.me{background:#b8760b}.lo{background:var(--gr)}
 #alert{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--rd);color:#fff;padding:14px;font:700 22px system-ui,sans-serif;display:none;text-align:center}
 .mu{color:var(--mu)}.meter{height:8px;background:var(--bg);border-radius:4px;margin:8px 0 12px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--yl);transition:width .2s}
-#dimmer{position:fixed;inset:0;background:#000;color:#777;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}
-#dimmer[hidden]{display:none}#unlock{background:#0c0c0c;color:#888;border:1px solid #333;padding:20px 28px;border-radius:12px;font:inherit;cursor:pointer}
+#dimmer{position:fixed;inset:0;background:#000;color:#777;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;font:600 16px system-ui,sans-serif;text-align:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#dimmer[hidden]{display:none}#unlock{position:relative;overflow:hidden;min-width:240px;background:#111;color:#bbb;border:1px solid #444;padding:22px 28px;border-radius:14px;font:600 17px system-ui,sans-serif;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#unlock i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(242,194,48,.28);pointer-events:none}#unlock span{position:relative;z-index:1}
 .leg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 small{color:var(--mu)}a{color:var(--bl)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.grid select{width:100%;margin-top:4px}
@@ -114,7 +115,7 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
 <div class="tw"><table><thead><tr><th>Priority</th><th>Hazard</th><th>Riders</th><th>Reports</th><th>At night</th><th>Safe speed</th><th>Risk</th><th>Location (± est.)</th></tr></thead><tbody id="rows"></tbody></table></div><p id="fixed"></p>
 <p class="mu">Risk = average jolt × speed factor × night weight (1.3× in Night view, an assumption) × confidence. Safe speed is a simple rule by hazard type and jolt strength, not an engineering standard. Hazard type (pothole vs speed breaker) is tentative and is the weakest part of the detector. The ± figure assumes independent GPS errors, so real error can be larger. Reports are stored unauthenticated on the server and are wiped on a free-tier restart — export CSV after each session.</p></div></section>
 <section id="rep" hidden><div class="card"><h2>Authority report</h2><div class="row noprint" style="margin-bottom:10px"><label style="display:flex;align-items:center;gap:8px;flex:1 1 260px">Road or stretch <input id="road" placeholder="e.g. College Road to NH48"></label><button class="b" id="prt">Print or save as PDF</button></div><div id="repbody"></div></div></section>
-<p class="mu" id="store"></p><div id="dimmer" hidden><p>RoadSense is detecting. The screen is dimmed and ignores touches.</p><button id="unlock">Hold for 2 seconds to unlock</button></div></main>
+<p class="mu" id="store"></p><div id="dimmer" hidden><p>RoadSense is detecting. Keep this tab open (do not press the power button).</p><button id="unlock" type="button"><i id="unfill"></i><span>Hold 1s to unlock</span></button><small style="color:#555">Or triple-tap anywhere on this screen</small></div></main>
 <script src="core.js"></script>
 <script src="lg-engine.js"></script>
 <script>
@@ -248,7 +249,15 @@ async function lockScreen(){try{wl=await navigator.wakeLock.request('screen');wl
 document.addEventListener('visibilitychange',()=>{if(!det)return;if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt)gap+=Date.now()-hiddenAt;hiddenAt=0;lockScreen()}});
 $('#test').onchange=()=>{test=$('#test').checked;updateDiag()};
 $('#dim').onclick=()=>{if(det)$('#dimmer').hidden=false};
-{let t;$('#unlock').onpointerdown=()=>{t=setTimeout(()=>{$('#dimmer').hidden=true},2000)};$('#unlock').onpointerup=$('#unlock').onpointerleave=()=>clearTimeout(t)}
+{let raf=0,t0=0,taps=[];const dim=$('#dimmer'),ub=$('#unlock'),uf=$('#unfill');
+ const close=()=>{cancelAnimationFrame(raf);t0=0;uf.style.width='0';dim.hidden=true};
+ const cancel=()=>{cancelAnimationFrame(raf);t0=0;uf.style.width='0'};
+ const step=()=>{if(!t0)return;const p=Math.min(1,(performance.now()-t0)/1000);uf.style.width=(p*100)+'%';if(p>=1)close();else raf=requestAnimationFrame(step)};
+ dim.oncontextmenu=e=>e.preventDefault();
+ ub.onpointerdown=e=>{e.preventDefault();try{ub.setPointerCapture(e.pointerId)}catch(x){}t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(step)};
+ ub.onpointerup=ub.onpointercancel=cancel;
+ dim.addEventListener('pointerdown',e=>{if(e.target.closest('#unlock'))return;const now=performance.now();taps=taps.filter(x=>now-x<1200);taps.push(now);if(taps.length>=3){taps=[];close()}});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!dim.hidden)close()});}
 
 function updateDiag(){
   if(!det){setDiag(pauseReason,'bad');$('#meter').style.width='0';return}

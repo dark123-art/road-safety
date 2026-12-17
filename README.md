@@ -19,7 +19,7 @@ RoadSense merges **HazardMesh** (crowd-sourced surface hazard detection) and **L
   - `node lg-test.js` (overtaking model & trace parsing)
 
 ## Tabs
-- **Ride:** Live hazard detection with clear pause reasons (GPS accuracy > 25 m, speed < 10 km/h, no motion permission/sensor), **Test mode** (shake phone at any speed without sending data), sensitivity selector, **Dim screen** (keeps screen on, black, ignores touches for 2 s unlock), **Real / False** precision buttons, 3-rider simulator, alert replay, and "Simulate a repair".
+- **Ride:** Live hazard detection with clear pause reasons (GPS accuracy > 25 m, speed < 10 km/h, no motion permission/sensor), **Test mode** (shake phone at any speed without sending data), sensitivity selector, **Dim screen** (keeps screen on, black, ignores single touches; 1 s hold or triple-tap to unlock), **Real / False** precision buttons, 3-rider simulator, alert replay, and "Simulate a repair".
 - **Overtake:** Interactive single-overtake simulator (verdict + canvas animation) and road audit (CSV/GPX upload, paste, or synthetic sample road) with editable model assumptions.
 - **Map:** Single canvas map showing the road coloured green to red by squeeze risk, surface hazards drawn on top, and worst curves labelled `S1`, `S2`, ...
 - **Fix list:** One combined priority list mixing surface hazards and overtaking stretches (High first, each rated on its own scale), followed by separate detail tables, Day/Night view (`1.3×` night weight), and CSV export.
