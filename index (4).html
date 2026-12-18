@@ -1,0 +1,419 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>RoadSense</title>
+<meta name="description" content="RoadSense: Safer Speeds on Rural Roads and Highways — crowd-sourced road surface hazard detection and kinematic overtaking-squeeze audit.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+#recent table{min-width:0}#recent td{padding:8px 4px}#recent .b{padding:8px 10px}
+:root{--bg:#e9ecef;--sf:#fff;--tx:#14181b;--mu:#5a646d;--ln:#d4d9de;--yl:#f2c230;--rd:#d6402f;--bl:#3f73c4;--vi:#7b5fc4;--gr:#1f8a5b;--wn:#b9770e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1214;--sf:#1a1f23;--tx:#eceff1;--mu:#9aa5ae;--ln:#2f373d;--bl:#6c9be0;--vi:#a08ae0;--gr:#4cc48f;--rd:#ee6a58;--wn:#e0a53a}}
+:root[data-theme=dark]{--bg:#0f1214;--sf:#1a1f23;--tx:#eceff1;--mu:#9aa5ae;--ln:#2f373d;--bl:#6c9be0;--vi:#a08ae0;--gr:#4cc48f;--rd:#ee6a58;--wn:#e0a53a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:780px;margin:0 auto;padding:14px}
+.hero{background:#16191c;color:#f3f4f5;border-radius:12px;padding:20px 20px 24px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(90deg,var(--yl) 0 22px,transparent 22px 40px)}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.theme-btn{background:rgba(255,255,255,.1);color:#f3f4f5;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 10px;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+h1{font:700 38px/1 'Arial Narrow','Roboto Condensed',system-ui,sans-serif;margin:0;letter-spacing:.5px}h1 b{color:var(--yl)}
+.sub{color:#b9c2c9;margin:8px 0 0;max-width:48ch}
+h2{font:700 21px/1.1 'Arial Narrow','Roboto Condensed',system-ui,sans-serif;margin:0 0 10px}
+h3{font:700 20px/1.15 'Arial Narrow','Roboto Condensed',system-ui,sans-serif;margin:0 0 6px}
+nav{display:flex;gap:6px;margin:0 0 12px}nav button{flex:1;padding:11px 6px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx);font:600 15px system-ui,sans-serif;cursor:pointer}
+nav button[aria-selected=true]{background:#16191c;color:var(--yl);border-color:#16191c}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b{padding:11px 16px;border:0;border-radius:8px;background:var(--yl);color:#14181b;font:700 15px system-ui,sans-serif;cursor:pointer}
+button.b.g{background:transparent;color:var(--tx);border:1px solid var(--ln)}
+button.b.big{padding:15px 28px;font-size:19px}.row #start{flex:1 1 220px}
+select,input{padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stats>div{background:var(--bg);border-radius:10px;padding:10px 12px;border-left:4px solid var(--ln)}
+.stats b{display:block;font:700 32px/1.1 'Arial Narrow','Roboto Condensed',system-ui,sans-serif}.stats small{color:var(--mu)}
+.stats>div[data-s=good]{border-left-color:var(--gr)}.stats>div[data-s=ok]{border-left-color:var(--wn)}.stats>div[data-s=bad]{border-left-color:var(--rd)}
+.ridehint{display:none;margin:0 0 10px;padding:10px 12px;border-radius:8px;background:var(--yl);color:#14181b;font-weight:600}
+.riding .ridehint{display:block}.riding #sSpd{font-size:56px}
+.diag{min-height:1.4em;margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:var(--bg);border-left:4px solid var(--ln);font-weight:500}
+.diag:empty{display:none}
+.diag[data-s=bad]{border-left-color:var(--rd);color:var(--tx)}
+.diag[data-s=ok]{border-left-color:var(--wn)}
+.diag[data-s=good]{border-left-color:var(--gr)}
+.note{padding:10px 12px;border-radius:8px;background:var(--bg);border-left:4px solid var(--wn);margin:8px 0;font-size:14px}
+canvas{width:100%;height:auto;aspect-ratio:720/340;display:block;background:var(--bg);border:1px solid var(--ln);border-radius:10px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--ln)}th{color:var(--mu);font-weight:600;font-size:13px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-weight:600;font-size:13px}.hi{background:var(--rd)}.me{background:#b8760b}.lo{background:var(--gr)}
+#alert{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--rd);color:#fff;padding:14px;font:700 22px system-ui,sans-serif;display:none;text-align:center}
+.mu{color:var(--mu)}.meter{height:8px;background:var(--bg);border-radius:4px;margin:8px 0 12px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--yl);transition:width .2s}
+#dimmer{position:fixed;inset:0;background:#000;color:#777;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;font:600 16px system-ui,sans-serif;text-align:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#dimmer[hidden]{display:none}#unlock{position:relative;overflow:hidden;min-width:240px;background:#111;color:#bbb;border:1px solid #444;padding:22px 28px;border-radius:14px;font:600 17px system-ui,sans-serif;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#unlock i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(242,194,48,.28);pointer-events:none}#unlock span{position:relative;z-index:1}
+.leg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+small{color:var(--mu)}a{color:var(--bl)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.grid select{width:100%;margin-top:4px}
+label span{float:right;font-weight:700}input[type=range]{width:100%;accent-color:#c99a0b}
+textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.verdict{display:inline-block;padding:4px 14px;border-radius:99px;color:#fff;font:700 18px 'Arial Narrow','Roboto Condensed',system-ui,sans-serif}.v-ok{background:var(--gr)}.v-mg{background:var(--wn)}.v-sq{background:var(--rd)}
+#lg_sc{width:100%;aspect-ratio:860/200;display:block;background:var(--bg);border:1px solid var(--ln);border-radius:10px}.stats.auto{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+#road{min-width:0;flex:1 1 200px;max-width:100%}
+@media(max-width:640px){
+ canvas{aspect-ratio:4/5}#lg_sc{aspect-ratio:2/1}.stats{grid-template-columns:1fr 1fr}.hero{padding:16px 16px 22px}h1{font-size:32px}
+ nav{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:15;gap:0;background:var(--sf);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+ nav button{border:0;border-radius:8px;margin:0 2px;padding:10px 4px;font-size:13px;white-space:nowrap}main{padding-bottom:96px}
+ #fix table,#rep table{min-width:0}#fix thead,#rep thead{display:none}#fix tbody,#fix tr,#rep tbody,#rep tr{display:block}
+ #fix tr,#rep tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:12px;border:1px solid var(--ln);border-radius:10px;margin-bottom:10px;background:var(--bg)}
+ #fix td,#rep td{border:0;padding:2px 0;overflow-wrap:anywhere}#fix td::before,#rep td::before{content:attr(data-l);display:block;color:var(--mu);font-size:12px}
+ #fix td:last-child,#rep td:last-child{grid-column:1/-1}
+}
+@media print{nav,#alert,.noprint,.hero,#store{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}section:not(#rep){display:none!important}#rep{display:block!important}#rep table{min-width:0;width:100%}#rep thead{display:table-header-group}#rep tbody{display:table-row-group}#rep tr{display:table-row;background:none;border:0;padding:0}#rep td{display:table-cell;border-bottom:1px solid #ccc;padding:6px}#rep td::before{display:none}}
+</style></head><body><div id="alert" role="alert"></div><main>
+<header class="hero">
+  <div class="hero-top">
+    <div><h1>Road<b>Sense</b></h1><p class="sub">Safer Speeds on Rural Roads &amp; Highways — phones feel surface hazards, physics finds overtaking squeeze, authorities get one ranked fix list.</p></div>
+    <button class="theme-btn noprint" id="themeBtn" type="button">Theme: Auto</button>
+  </div>
+</header>
+<nav role="tablist"><button role="tab" aria-selected="true" data-t="ride">Ride</button><button role="tab" aria-selected="false" data-t="ot">Overtake</button><button role="tab" aria-selected="false" data-t="map">Map</button><button role="tab" aria-selected="false" data-t="fix">Fix list</button><button role="tab" aria-selected="false" data-t="rep">Report</button></nav>
+<section id="ride">
+<div class="card"><h2>Live ride</h2><p class="ridehint">Riding mode: put the phone away. Alerts are spoken.</p>
+<div class="row"><label>Phone position <select id="mount"><option value="handlebar">Handlebar mount</option><option value="pocket">Pocket</option><option value="bag">Bag</option></select></label>
+<button class="b big" id="start">Start ride</button><button class="b g" id="stop" hidden>Stop ride</button></div>
+<p class="mu">Start before you set off, then leave the phone alone. Alerts are spoken only. Ride your normal route at normal speed; never go for a pothole on purpose.</p>
+<div class="stats"><div><b id="sSpd">0</b><small>km/h</small></div><div><b id="sEv">0</b><small>hazards felt</small></div><div><b id="sGps">no</b><small>GPS</small></div><div><b id="sPre">–</b><small>precision</small></div></div>
+<p id="diag" class="diag" role="status"></p><div class="meter"><i id="meter"></i></div>
+<div class="row"><label><input type="checkbox" id="test"> Test mode (shake the phone, any speed, nothing is sent)</label><label>Sensitivity <select id="sens"><option value="0.7">High</option><option value="1" selected>Normal</option><option value="1.4">Low</option></select></label><button class="b g" id="dim" type="button">Dim screen (keeps detecting)</button></div>
+<p class="mu" style="margin:8px 0 0"><small>Web pages cannot read motion sensors with the screen off. Dim screen keeps the screen on but black and ignores touches.</small></p>
+</div>
+<div class="card"><h2>No bike handy? Simulate (synthetic)</h2>
+<p class="mu"><b>Synthetic demo data — not field evidence.</b> Simulates 3 riders on a made-up 1.1 km road with 4 planted hazards plus one manhole cover that only one rider hits.</p>
+<div class="row"><button class="b" id="sim">Simulate 3 riders</button><button class="b g" id="replay">Ride toward hazards (alerts)</button><button class="b g" id="fix1">Simulate a repair</button><button class="b g" id="clr">Clear demo data</button></div></div>
+<div class="card"><h2>Recent hazards you felt</h2><p class="mu">Mark each one Real or False after the ride. This gives you honest precision numbers for your report.</p><div id="recent" class="tw"></div></div>
+</section>
+<section id="ot" hidden>
+<div class="card"><h2>Can this overtake finish?</h2><p class="mu">Worst case: an oncoming vehicle first becomes visible at the available sight distance, just as you pull out. Constant speeds, 30 m minimum clearance.</p>
+<div class="grid">
+<label>Your speed <span id="lg_o_vo">90</span> km/h<input type="range" id="lg_vo" min="40" max="130" value="90"></label>
+<label>Vehicle ahead <span id="lg_o_vl">50</span> km/h<input type="range" id="lg_vl" min="15" max="90" value="50"></label>
+<label>Oncoming <span id="lg_o_vc">80</span> km/h<input type="range" id="lg_vc" min="0" max="130" value="80"></label>
+<label>Sight distance <span id="lg_o_S">300</span> m<input type="range" id="lg_S" min="60" max="800" step="10" value="300"></label>
+<label>Vehicle ahead is a<select id="lg_lt"><option value="4.5">car (4.5 m)</option><option value="12">truck (12 m)</option></select></label>
+<label>Gaps before / after <span id="lg_o_g">20 / 15</span> m<input type="range" id="lg_g" min="8" max="40" value="20"></label></div></div>
+<div class="card"><div class="row"><span id="lg_verdict" class="verdict v-ok">Clear</span><span id="lg_vtext" class="mu"></span></div>
+<div class="stats auto"><div><b id="lg_s_t">0</b><small>seconds to finish</small></div><div><b id="lg_s_need">0</b><small>metres needed</small></div><div><b id="lg_s_av">0</b><small>metres visible</small></div><div><b id="lg_s_m">0</b><small>margin (m)</small></div></div>
+<canvas id="lg_sc"></canvas><div class="row" style="margin-top:10px"><button class="b" id="lg_play">Play overtake</button><button class="b g" id="lg_reset">Reset</button></div></div>
+<div class="card"><h2>Audit a road for overtaking squeeze</h2><p class="mu">Load a GPS trace of a two-lane road (CSV of lat,lon per line, or a GPX file), or try the synthetic sample road. RoadSense splits the trace into 10 m steps, estimates curve sight distance, and runs 800 simulated overtakes per step. Results appear on the Map and Fix list tabs.</p>
+<div class="row noprint"><button class="b" id="lg_sample">Load sample road (synthetic)</button><input type="file" id="lg_file" accept=".gpx,.csv,.txt" style="width:auto"></div>
+<textarea id="lg_paste" rows="3" placeholder="…or paste lat,lon lines here" style="margin-top:8px"></textarea><button class="b g" id="lg_go" style="margin-top:8px">Analyse pasted trace</button><p class="mu" id="lg_status"></p></div>
+<div class="card"><h3>Assumptions you can change</h3><div class="grid">
+<label>Typical vehicle ahead <span id="lg_o_al">45</span> km/h<input type="range" id="lg_al" min="25" max="70" value="45"></label>
+<label>Typical oncoming <span id="lg_o_ac">65</span> km/h<input type="range" id="lg_ac" min="30" max="100" value="65"></label>
+<label>Clear view to roadside on curves <span id="lg_o_am">4</span> m<input type="range" id="lg_am" min="1" max="15" value="4"></label>
+<label>Best sight on a straight <span id="lg_o_as">400</span> m<input type="range" id="lg_as" min="150" max="800" step="10" value="400"></label></div></div></section>
+<section id="map" hidden><div class="card"><div class="row" style="margin-bottom:8px"><label>Riders needed to confirm <select id="minR"><option>2</option><option selected>3</option><option>5</option></select></label>
+<span class="leg"><span><i style="background:var(--rd)"></i>pothole</span><span><i style="background:var(--bl)"></i>speed breaker</span><span><i style="background:var(--vi)"></i>rough patch</span><span><i style="background:var(--wn)"></i>other bump</span><span><i style="background:var(--gr)"></i>likely fixed</span><span><i style="background:var(--mu)"></i>unconfirmed</span><span><i style="background:hsl(0,70%,42%)"></i>squeeze risk (green = clear, red = squeeze; S1, S2… = worst curves)</span></span></div>
+<div id="map_syn" class="note" hidden></div><canvas id="cv" width="720" height="340"></canvas></div></section>
+<section id="fix" hidden><div class="card"><h2>Combined priority list</h2><p class="mu">Surface hazards found by riders' phones and overtaking-squeeze stretches found by simulation, in one ranked list. <b>Each kind is rated on its own scale, High first.</b></p><div id="fix_syn" class="note" hidden></div><div class="tw"><table><thead><tr><th>Priority</th><th>Type</th><th>What</th><th>Evidence</th><th>Where</th><th>Suggested action</th></tr></thead><tbody id="prio"></tbody></table></div></div>
+<div class="card"><h3>Overtaking-squeeze stretches (detail)</h3><p class="mu">Modelled from GPS curve geometry and 800 simulated overtakes per 10 m step — not a crash rate and not validated against crash data.</p><div class="tw"><table><thead><tr><th>#</th><th>Length</th><th>Squeeze chance (avg / worst)</th><th>Shortest sight</th><th>Location</th><th>Suggested fix</th></tr></thead><tbody id="lg_rows"></tbody></table></div></div>
+<div class="card"><div class="row"><h3 style="flex:1;margin:0">Surface hazards (repair detail)</h3><label>View <select id="view"><option value="day">Day</option><option value="night">Night</option></select></label><button class="b g" id="exp">Export CSV</button></div>
+<div class="tw"><table><thead><tr><th>Priority</th><th>Hazard</th><th>Riders</th><th>Reports</th><th>At night</th><th>Safe speed</th><th>Risk</th><th>Location (± est.)</th></tr></thead><tbody id="rows"></tbody></table></div><p id="fixed"></p>
+<p class="mu">Risk = average jolt × speed factor × night weight (1.3× in Night view, an assumption) × confidence. Safe speed is a simple rule by hazard type and jolt strength, not an engineering standard. Hazard type (pothole vs speed breaker) is tentative and is the weakest part of the detector. The ± figure assumes independent GPS errors, so real error can be larger. Reports are stored unauthenticated on the server and are wiped on a free-tier restart — export CSV after each session.</p></div></section>
+<section id="rep" hidden><div class="card"><h2>Authority report</h2><div class="row noprint" style="margin-bottom:10px"><label style="display:flex;align-items:center;gap:8px;flex:1 1 260px">Road or stretch <input id="road" placeholder="e.g. College Road to NH48"></label><button class="b" id="prt">Print or save as PDF</button></div><div id="repbody"></div></div></section>
+<p class="mu" id="store"></p><div id="dimmer" hidden><p>RoadSense is detecting. Keep this tab open (do not press the power button).</p><button id="unlock" type="button"><i id="unfill"></i><span>Hold 1s to unlock</span></button><small style="color:#555">Or triple-tap anywhere on this screen</small></div></main>
+<script src="core.js"></script>
+<script src="lg-engine.js"></script>
+<script>
+const LG={model,needs,pSq,analyse,sampleRoad,parseTrace,sight};
+const $=s=>document.querySelector(s);
+const REST=location.protocol.startsWith('http');
+let lgAudit=null,lgIsSample=false,events=[],trail=[],me=localStorage.getItem('hm_rider')||('r'+Math.random().toString(36).slice(2,8));
+try{localStorage.setItem('hm_rider',me)}catch(e){}
+let live=null,pos=null,heading=null,spdMs=0,det=null,alerted=new Set(),replayPos=null,mine=[];
+let passes=[],near={};
+let test=false,mc=0,gap=0,hiddenAt=0,gpsAcc=null,lastTs=0,wl=null,pauseReason='';
+const COL={pothole:'--rd',speed_breaker:'--bl',rough_patch:'--vi',bump:'--wn'};
+const NAME={pothole:'Pothole',speed_breaker:'Speed breaker',rough_patch:'Rough patch',bump:'Bump'};
+const minR=()=>+$('#minR').value;
+const isNight=()=>$('#view').value==='night',realNight=()=>{const h=new Date().getHours();return h>=19||h<6};
+const cs=()=>getComputedStyle(document.documentElement);
+
+// Theme toggle (Auto / Light / Dark) for sunlight readability
+{const modes=['auto','light','dark'];let idx=modes.indexOf(localStorage.getItem('rs_theme')||'auto');if(idx<0)idx=0;
+ const apply=(init)=>{const m=modes[idx];if(m==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m);$('#themeBtn').textContent='Theme: '+m[0].toUpperCase()+m.slice(1);try{localStorage.setItem('rs_theme',m)}catch(e){};if(!init){drawMap();lgFrame(0)}};
+ $('#themeBtn').onclick=()=>{idx=(idx+1)%3;apply(false)};apply(true);}
+
+function save(e){
+  events.push(e);
+  if(REST){fetch('/api/reports',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(e)}).catch(()=>{})}
+  else{try{localStorage.setItem('hm_events',JSON.stringify(events))}catch(x){}}
+}
+function mkEvent(rider,sim){return e=>{const ev={id:rider+'_'+Math.round(e.t*1000)+'_'+Math.random().toString(36).slice(2,5),rider,ts:Date.now(),pos:{lat:e.pos.lat,lon:e.pos.lon},acc:e.pos.acc||8,sev:e.sev,spd:e.spd,type:e.type,mount:e.mount,sim:!!sim};save(ev);return ev}}
+function speak(t){$('#alert').textContent=t;$('#alert').style.display='block';clearTimeout(speak.h);speak.h=setTimeout(()=>$('#alert').style.display='none',4000);
+  try{navigator.vibrate&&navigator.vibrate([200,100,200]);const u=new SpeechSynthesisUtterance(t);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function checkAlerts(p,hdg,sMs){
+  if(hdg==null)return;const rad=Math.max(100,sMs*10);
+  for(const c of cluster(events,minR(),passes,realNight()).filter(c=>c.confirmed&&!c.fixed)){
+    const k=c.lat.toFixed(5)+c.lon.toFixed(5),d=dist(p,c);
+    if(d<rad&&angDiff(bearing(p,c),hdg)<45&&!alerted.has(k)){alerted.add(k);speak(NAME[c.type]+' ahead, '+Math.round(d/10)*10+' metres. Slow to '+c.safe+'.')}
+  }
+}
+function setDiag(msg,state){const el=$('#diag');el.textContent=msg||'';if(state)el.dataset.s=state;else el.removeAttribute('data-s')}
+
+async function startRide(){
+  pauseReason='';
+  try{
+    if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission&&(await DeviceMotionEvent.requestPermission())!=='granted'){
+      pauseReason='Paused: motion sensor permission was denied.';setDiag(pauseReason,'bad');speak('Motion access denied');return;
+    }
+  }catch(e){
+    pauseReason='Paused: motion sensor permission request failed.';setDiag(pauseReason,'bad');return;
+  }
+  if(!('ondevicemotion' in window)){
+    pauseReason='Paused: no motion sensor on this device/browser.';setDiag(pauseReason,'bad');speak('No motion sensor on this device');return;
+  }
+  mine=[];alerted=new Set();gpsAcc=null;pos=null;spdMs=0;lastTs=0;mc=0;
+  const mount=$('#mount').value;
+  det=new Detector(mount,e=>{
+    if(test){mine.push({ev:{type:e.type,sev:e.sev},ok:null});renderRecent();$('#sEv').textContent=mine.length;return}
+    markHit(e.pos);const ev=mkEvent(me,false)(e);mine.push({ev,ok:null});renderRecent();$('#sEv').textContent=mine.length;
+    if(navigator.vibrate)navigator.vibrate(50);refresh();
+  },+$('#sens').value);
+  lockScreen();gap=0;hiddenAt=0;
+  addEventListener('devicemotion',onMotion);
+  live=navigator.geolocation?navigator.geolocation.watchPosition(g=>{
+    const np={lat:g.coords.latitude,lon:g.coords.longitude,acc:g.coords.accuracy||99,t:performance.now()/1000};
+    gpsAcc=np.acc;$('#sGps').textContent='±'+Math.round(np.acc)+' m';
+    $('#sGps').parentElement.dataset.s=np.acc<=15?'good':np.acc<=25?'ok':'bad';
+    if(np.acc>25)return;
+    if(pos&&dist(pos,np)>3)heading=g.coords.heading!=null&&!isNaN(g.coords.heading)?g.coords.heading:bearing(pos,np);
+    spdMs=g.coords.speed!=null&&!isNaN(g.coords.speed)?g.coords.speed:(pos&&lastTs?dist(pos,np)/Math.max((g.timestamp-lastTs)/1000,0.5):0);
+    lastTs=g.timestamp;pos=np;trail.push(np);$('#sSpd').textContent=Math.round(spdMs*3.6);
+    checkAlerts(pos,heading,spdMs);trackPass();drawMap();
+  },er=>{
+    $('#sGps').parentElement.dataset.s='bad';$('#sGps').textContent=er.code===1?'blocked':er.code===2?'no fix':'timeout';
+    pauseReason=er.code===1?'Paused: location permission blocked. Allow location in site settings.':'Paused: waiting for GPS fix.';
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0}):null;
+  $('#start').hidden=true;$('#stop').hidden=false;document.body.classList.add('riding');
+  updateDiag();
+}
+function onMotion(e){
+  mc++;let a=e.accelerationIncludingGravity,grav=true;if(!a||a.x==null){a=e.acceleration;grav=false}
+  if(!a||a.x==null||!det)return;const r=e.rotationRate,now=performance.now()/1000;
+  const mag=Math.hypot(a.x,a.y,a.z)-(grav?9.81:0),g=r?Math.hypot(r.alpha||0,r.beta||0,r.gamma||0)*RAD:0;
+  if(test){det.push(now,mag,g,99,{lat:0,lon:0,acc:99});return}
+  if(!pos||gpsAcc==null||gpsAcc>25||now-pos.t>3){det.push(now,mag,g,0,{lat:0,lon:0});return}
+  const dt=Math.min(now-pos.t,2);let cur=pos;
+  if(spdMs>2&&heading!=null&&dt>0){const d=spdMs*dt/EARTH/RAD;cur={lat:pos.lat+d*Math.cos(heading*RAD),lon:pos.lon+d*Math.sin(heading*RAD)/Math.cos(pos.lat*RAD),acc:pos.acc+spdMs*dt*0.1}}
+  det.push(now,mag,g,spdMs*3.6,cur);
+}
+function stopRide(){
+  removeEventListener('devicemotion',onMotion);
+  if(live!=null&&navigator.geolocation)navigator.geolocation.clearWatch(live);
+  live=null;det=null;if(wl)wl.release();$('#dimmer').hidden=true;$('#start').hidden=false;$('#stop').hidden=true;
+  document.body.classList.remove('riding');$('#meter').style.width='0';setDiag(pauseReason||'','bad');
+}
+function renderRecent(){
+  const el=$('#recent');if(!mine.length){el.innerHTML='<p class="mu">Nothing yet. Hazards you feel on a ride appear here.</p>';return}
+  el.innerHTML='<table><tbody>'+mine.slice(-8).reverse().map((m,i)=>{const k=mine.length-1-i;return`<tr><td>${NAME[m.ev.type]}</td><td>jolt ${m.ev.sev}</td><td>${m.ok===null?`<button class="b g" data-k="${k}" data-v="1">Real</button> <button class="b g" data-k="${k}" data-v="0">False</button>`:(m.ok?'Real':'False alarm')}</td></tr>`}).join('')+'</tbody></table>';
+  const L=mine.filter(m=>m.ok!==null);$('#sPre').textContent=L.length?Math.round(100*L.filter(m=>m.ok).length/L.length)+'%':'–';
+}
+$('#recent').onclick=e=>{const b=e.target.closest('button');if(!b)return;mine[+b.dataset.k].ok=b.dataset.v==='1';renderRecent()};
+
+$('#sim').onclick=()=>{
+  [['sim-1','handlebar',[{d:800,k:'manhole'}]],['sim-2','handlebar',[]],['sim-3','pocket',[]]].forEach(([r,m,x])=>simulateRide(r,m,e=>mkEvent(r,true)(e),8+Math.random()*2,x));
+  refresh();show('map');
+};
+$('#clr').onclick=async()=>{
+  events=events.filter(e=>!e.sim);passes=passes.filter(p=>!p.sim);alerted=new Set();
+  if(REST){try{await fetch('/api/clear-sim',{method:'POST'})}catch(x){}}
+  else{try{localStorage.setItem('hm_events',JSON.stringify(events))}catch(x){}}
+  refresh();
+};
+$('#replay').onclick=()=>{
+  if(!cluster(events,minR(),passes,isNight()).some(c=>c.confirmed)){speak('Run the simulation first');return}
+  alerted=new Set();let d=0;clearInterval($('#replay').h);show('map');
+  $('#replay').h=setInterval(()=>{d+=9;replayPos={lat:SIM_ORIGIN.lat+d/111320,lon:SIM_ORIGIN.lon};checkAlerts(replayPos,0,8.3);drawMap();if(d>1100){clearInterval($('#replay').h);replayPos=null;drawMap()}},120);
+};
+function markHit(p){for(const k in near)if(dist(p,near[k].c)<25)near[k].hit=true}
+function postPass(c){const p={rider:me,lat:c.lat,lon:c.lon,ts:Date.now(),sim:false};passes.push(p);if(REST)fetch('/api/passes',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(p)}).catch(()=>{})}
+function trackPass(){
+  if(!pos||spdMs*3.6<10)return;
+  for(const c of cluster(events,minR(),passes,false).filter(c=>c.confirmed)){const k=c.lat.toFixed(5)+c.lon.toFixed(5);if(dist(pos,c)<15&&!near[k])near[k]={hit:false,c}}
+  for(const k in near){const n=near[k];if(dist(pos,n.c)>35){if(!n.hit)postPass(n.c);delete near[k]}}
+}
+$('#fix1').onclick=async()=>{
+  const c=cluster(events,minR(),passes,false).filter(c=>c.confirmed&&!c.fixed)[0];if(!c){speak('Run the simulation first');return}
+  const ps=['sim-4','sim-5'].map(r=>({rider:r,lat:c.lat,lon:c.lon,ts:Date.now()+1,sim:true}));passes.push(...ps);
+  if(REST)for(const p of ps)try{await fetch('/api/passes',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(p)})}catch(e){}
+  refresh();show('fix');
+};
+$('#view').onchange=refresh;$('#road').oninput=renderRep;$('#prt').onclick=()=>print();
+
+async function lockScreen(){try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(!det)return;if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt)gap+=Date.now()-hiddenAt;hiddenAt=0;lockScreen()}});
+$('#test').onchange=()=>{test=$('#test').checked;updateDiag()};
+$('#dim').onclick=()=>{if(det)$('#dimmer').hidden=false};
+{let raf=0,t0=0,taps=[];const dim=$('#dimmer'),ub=$('#unlock'),uf=$('#unfill');
+ const close=()=>{cancelAnimationFrame(raf);t0=0;uf.style.width='0';dim.hidden=true};
+ const cancel=()=>{cancelAnimationFrame(raf);t0=0;uf.style.width='0'};
+ const step=()=>{if(!t0)return;const p=Math.min(1,(performance.now()-t0)/1000);uf.style.width=(p*100)+'%';if(p>=1)close();else raf=requestAnimationFrame(step)};
+ dim.oncontextmenu=e=>e.preventDefault();
+ ub.onpointerdown=e=>{e.preventDefault();try{ub.setPointerCapture(e.pointerId)}catch(x){}t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(step)};
+ ub.onpointerup=ub.onpointercancel=cancel;
+ dim.addEventListener('pointerdown',e=>{if(e.target.closest('#unlock'))return;const now=performance.now();taps=taps.filter(x=>now-x<1200);taps.push(now);if(taps.length>=3){taps=[];close()}});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!dim.hidden)close()});}
+
+function updateDiag(){
+  if(!det){setDiag(pauseReason,'bad');$('#meter').style.width='0';return}
+  const hz=mc;mc=0;let m='',st='ok';
+  if(test){m=hz?'Test mode: shake the phone. Motion '+hz+' Hz (nothing sent).':'Test mode: shake the phone (waiting for motion events; nothing sent).';st='ok'}
+  else if(hz===0){m='Paused: no motion data yet. Allow Motion & Orientation access and keep the screen on.';st='bad'}
+  else if(!pos){m='Paused: waiting for a GPS fix (accuracy <= 25 m). Go outside with a clear sky.';st='bad'}
+  else if(gpsAcc>25){m='Paused: GPS accuracy is ±'+Math.round(gpsAcc)+' m (worse than 25 m).';st='bad'}
+  else if(spdMs*3.6<10){m='Paused: speed is '+Math.round(spdMs*3.6)+' km/h (under 10 km/h). Tick Test mode to test indoors.';st='ok'}
+  else{m='Detecting. Motion '+hz+' Hz.';st='good'}
+  if(gap>2000)m+=' Screen was away for '+Math.round(gap/1000)+' s (no detection then).';
+  if(!wl)m+=' Screen-on lock is not active.';
+  setDiag(m,st);
+  $('#meter').style.width=Math.min(100,(det.score||0)/((MOUNT_THR[$('#mount').value]||5)*(+$('#sens').value))*100)+'%';
+}
+setInterval(updateDiag,1000);
+
+function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));refresh()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+$('#minR').onchange=refresh;$('#start').onclick=startRide;$('#stop').onclick=stopRide;
+
+function synNotice(){
+  const hasSim=events.some(e=>e.sim)||passes.some(p=>p.sim);
+  if(!hasSim&&!lgIsSample)return '';
+  const parts=[];if(hasSim)parts.push('simulated riders');if(lgIsSample)parts.push('the built-in sample road');
+  return 'Synthetic demo data active ('+parts.join(' and ')+'): for demonstration only, not field evidence.';
+}
+function drawMap(){
+  const cv=$('#cv');if(!cv||cv.offsetParent===null)return;
+  const rc=cv.getBoundingClientRect(),dpr=2;
+  if(cv.width!==Math.round(rc.width*dpr)||cv.height!==Math.round(rc.height*dpr)){cv.width=Math.round(rc.width*dpr);cv.height=Math.round(rc.height*dpr)}
+  const x=cv.getContext('2d'),W=rc.width,H=rc.height;x.setTransform(dpr,0,0,dpr,0,0);
+  const cl=cluster(events,minR(),passes,isNight()),pts=[...cl,...trail,...(lgAudit?lgAudit.segs.map(g=>g.ll):[]),...(replayPos?[replayPos]:[])];
+  x.fillStyle=cs().getPropertyValue('--bg');x.fillRect(0,0,W,H);
+  if(!pts.length){x.fillStyle=cs().getPropertyValue('--mu');x.font='15px system-ui,sans-serif';x.fillText('No data yet. Simulate riders on Ride or load a road on Overtake.',20,40);return}
+  let la0=Math.min(...pts.map(p=>p.lat)),la1=Math.max(...pts.map(p=>p.lat)),lo0=Math.min(...pts.map(p=>p.lon)),lo1=Math.max(...pts.map(p=>p.lon));
+  const k=Math.cos(la0*RAD),w=Math.max((lo1-lo0)*k,1e-5),h=Math.max(la1-la0,1e-5),s=Math.min((W-80)/w,(H-60)/h);
+  const P=p=>[40+((p.lon-lo0)*k)*s+((W-80)-w*s)/2,H-30-(p.lat-la0)*s-((H-60)-h*s)/2];
+  if(!lgAudit){
+    x.strokeStyle=cs().getPropertyValue('--ln');x.lineWidth=14;x.lineCap='round';x.beginPath();
+    if(trail.length>1){trail.forEach((p,i)=>i?x.lineTo(...P(p)):x.moveTo(...P(p)))}
+    else{x.moveTo(...P({lat:la0,lon:lo0+(lo1-lo0)/2}));x.lineTo(...P({lat:la1,lon:lo0+(lo1-lo0)/2}))}
+    x.stroke();x.strokeStyle=cs().getPropertyValue('--yl');x.lineWidth=2;x.setLineDash([8,8]);x.stroke();x.setLineDash([]);
+  }else{
+    x.lineCap='round';x.lineWidth=8;
+    lgAudit.segs.forEach((g,i)=>{if(!i)return;x.strokeStyle='hsl('+(120*(1-g.p))+',70%,42%)';x.beginPath();x.moveTo(...P(lgAudit.segs[i-1].ll));x.lineTo(...P(g.ll));x.stroke()});
+  }
+  const mx=Math.max(...cl.map(c=>c.risk),1);
+  cl.forEach(c=>{const[px,py]=P(c),r=7+14*c.risk/mx;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle=c.fixed?cs().getPropertyValue('--gr'):c.confirmed?cs().getPropertyValue(COL[c.type]):cs().getPropertyValue('--mu');x.globalAlpha=c.confirmed?0.9:0.45;x.fill();x.globalAlpha=1;x.fillStyle=cs().getPropertyValue('--tx');x.font='600 13px system-ui,sans-serif';x.fillText(c.riders+' rider'+(c.riders>1?'s':''),px+r+5,py+4)});
+  if(lgAudit){lgAudit.stretches.slice(0,8).forEach((t,i)=>{const[px,py]=P(lgAudit.segs[(t.a+t.b)>>1].ll);x.fillStyle=cs().getPropertyValue('--tx');x.beginPath();x.arc(px,py-16,12,0,7);x.fill();x.fillStyle=cs().getPropertyValue('--bg');x.font='700 12px system-ui,sans-serif';x.fillText('S'+(i+1),px-9,py-12)})}
+  if(replayPos){const[px,py]=P(replayPos);x.fillStyle=cs().getPropertyValue('--tx');x.fillRect(px-6,py-6,12,12)}
+}
+const LOC=c=>`${c.lat.toFixed(6)}, ${c.lon.toFixed(6)} ${c.err!=null?'<small>±'+Math.round(c.err)+' m</small>':''} <a href="https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lon.toFixed(6)}" target="_blank" rel="noopener">open</a>`;
+const esc=t=>String(t).replace(/[<>&"]/g,'');
+const ACT={pothole:'Patch or resurface',speed_breaker:'Add paint markings and a warning sign',rough_patch:'Resurface or sign the loose surface',bump:'Inspect on site'};
+const LVL=[['lo','Low'],['me','Medium'],['hi','High']];
+
+function priorities(){
+  const items=[],cl=cluster(events,minR(),passes,isNight()).filter(c=>c.confirmed&&!c.fixed),mx=Math.max(...cl.map(c=>c.risk),1);
+  cl.forEach(c=>{const q=c.risk/mx;items.push({lvl:q>=0.66?2:q>=0.33?1:0,score:q,kind:'Surface hazard',what:NAME[c.type],loc:c,ev:c.riders+' riders, '+c.n+' reports',act:ACT[c.type]+'; riders told to slow to '+c.safe+' km/h'})});
+  if(lgAudit)lgAudit.stretches.forEach((t,i)=>items.push({lvl:t.mean>=0.8?2:t.mean>=0.5?1:0,score:t.mean,kind:'Overtaking squeeze',what:'S'+(i+1)+': '+t.len+' m of road',loc:t.loc,ev:Math.round(t.mean*100)+'% of simulated overtakes squeezed; shortest sight '+Math.round(t.minS)+' m',act:t.fix}));
+  return items.sort((a,b)=>b.lvl-a.lvl||b.score-a.score);
+}
+function renderFix(){
+  const all=cluster(events,minR(),passes,isNight()).filter(c=>c.confirmed),act=all.filter(c=>!c.fixed),mx=Math.max(...act.map(c=>c.risk),1);
+  $('#rows').innerHTML=act.length?act.map(c=>{const q=c.risk/mx,p=q>=0.66?['hi','High']:q>=0.33?['me','Medium']:['lo','Low'];
+    return`<tr><td data-l="Priority"><span class="tag ${p[0]}">${p[1]}</span></td><td data-l="Hazard">${NAME[c.type]}</td><td data-l="Riders">${c.riders}</td><td data-l="Reports">${c.n}</td><td data-l="At night">${c.nightN}</td><td data-l="Safe speed">${c.safe} km/h</td><td data-l="Risk">${c.risk.toFixed(1)}</td><td data-l="Location">${LOC(c)}</td></tr>`}).join(''):'<tr><td colspan="8" class="mu">Nothing confirmed yet. A hazard needs reports from several different riders.</td></tr>';
+  const f=all.filter(c=>c.fixed);
+  $('#fixed').innerHTML=f.length?'<b>Likely fixed ('+f.length+'):</b> '+f.map(c=>NAME[c.type]+' at '+c.lat.toFixed(5)+', '+c.lon.toFixed(5)).join('; ')+'. At least two riders passed without a jolt after the last report. A phone can miss a hazard, so check on site.':'';
+  const syn=synNotice();
+  ['map_syn','fix_syn'].forEach(id=>{const el=$('#'+id);el.textContent=syn;el.hidden=!syn});
+}
+function renderRep(){
+  const pr=priorities(),c=lgCfg(),riders=new Set(events.map(e=>e.rider)).size,syn=synNotice();
+  $('#repbody').innerHTML='<h3>Road safety report: '+esc($('#road').value||'(road not named)')+'</h3>'+
+    '<p>'+new Date().toLocaleDateString()+' · '+events.length+' rider reports from '+riders+' riders · '+(lgAudit?Math.round(lgAudit.total)+' m of road audited for overtaking':'no road audited for overtaking')+' · '+(isNight()?'Night':'Day')+' risk view.</p>'+
+    (syn?'<div class="note"><b>'+syn+'</b></div>':'')+
+    '<p class="mu">Surface hazards and overtaking-squeeze stretches are shown in one list, High first; each kind is rated on its own scale.</p>'+
+    '<div class="tw"><table><thead><tr><th>#</th><th>Priority</th><th>Type</th><th>What</th><th>Evidence</th><th>Where</th><th>Suggested action</th></tr></thead><tbody>'+
+    (pr.length?pr.map((it,i)=>'<tr><td data-l="#">'+(i+1)+'</td><td data-l="Priority">'+LVL[it.lvl][1]+'</td><td data-l="Type">'+it.kind+'</td><td data-l="What">'+it.what+'</td><td data-l="Evidence">'+it.ev+'</td><td data-l="Where">'+LOC(it.loc)+'</td><td data-l="Suggested action">'+it.act+'</td></tr>').join(''):'<tr><td colspan="7">Nothing confirmed yet.</td></tr>')+
+    '</tbody></table></div>'+
+    '<h3 style="margin-top:14px">Assumptions</h3><ul>'+
+    '<li><b>Surface hazards (phone motion + GPS):</b> requires '+minR()+' distinct riders within 15 m to confirm; marked likely fixed after 2 clean passes without a jolt; Night view applies a 1.3× risk weighting (an assumption); safe speeds follow a simple rule by hazard type and jolt strength, not an engineering standard.</li>'+
+    '<li><b>Overtaking squeeze (kinematic model):</b> 800 simulated overtakes per 10 m road step, 30 m minimum oncoming clearance. Assumed typical vehicle ahead '+c.al+' km/h, typical oncoming '+c.ac+' km/h, clear view to roadside on curves '+c.am+' m, best straight sight '+c.as+' m.</li>'+
+    '</ul>'+
+    '<h3>Honest limits</h3><ul>'+
+    '<li>The built-in sample road and simulated riders are <b>synthetic</b> demo data, not field evidence.</li>'+
+    '<li>Squeeze chance is a kinematic model, <b>not a crash rate</b>, and is <b>not validated against crash data</b>. Hills and vertical crests are not modelled, GPS noise can exaggerate curves, and real sight distance depends on roadside trees, walls, and traffic.</li>'+
+    '<li>Surface-hazard type (<b>pothole vs speed breaker</b>) comes from the shape of a single jolt and is the weakest part of the detector; locations carry GPS error.</li>'+
+    '<li><b>Verify every finding on site and compare with IRC:66</b> before changing road markings, signs, or speed limits.</li>'+
+    '<li>Reports on the server are stored unauthenticated and are wiped when a free-tier host restarts — <b>export CSV after each session</b>.</li>'+
+    '</ul>';
+}
+$('#exp').onclick=()=>{
+  const cl=cluster(events,minR(),passes,isNight()).filter(c=>c.confirmed),csv='priority_rank,type,riders,reports,risk,lat,lon,err_m,safe_kmh,night_reports,status\n'+cl.map((c,i)=>[i+1,c.type,c.riders,c.n,c.risk.toFixed(2),c.lat.toFixed(6),c.lon.toFixed(6),Math.round(c.err),c.safe,c.nightN,c.fixed?'likely_fixed':'active'].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='roadsense_repair_list.csv';a.click();
+};
+
+const lgv=id=>$('#lg_'+id);
+const LGP=()=>({vo:+lgv('vo').value,vl:+lgv('vl').value,vc:+lgv('vc').value,S:+lgv('S').value,gb:+lgv('g').value,ga:Math.round(+lgv('g').value*0.75),Ll:+lgv('lt').value,Lo:4.5});
+const lgCfg=()=>({al:+lgv('al').value,ac:+lgv('ac').value,am:+lgv('am').value,as:+lgv('as').value});
+function lgCv(id){const c=$(id),r=c.getBoundingClientRect(),d=2;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
+function lgSim(){
+  ['vo','vl','vc','S'].forEach(k=>lgv('o_'+k).textContent=lgv(k).value);lgv('o_g').textContent=lgv('g').value+' / '+Math.round(lgv('g').value*0.75);
+  const p=LGP(),m=LG.model(p),v=lgv('verdict');
+  if(m.impossible){v.textContent='No overtake';v.className='verdict v-sq';lgv('vtext').textContent='You are not faster than the vehicle ahead.';['t','need','m'].forEach(k=>lgv('s_'+k).textContent='–')}
+  else{const r=m.margin<0?['Squeeze','v-sq','Oncoming vehicle closes within 30 m before you are back in lane.']:m.margin<0.2*m.need?['Marginal','v-mg','Finishes, but with under 20% spare distance.']:['Clear','v-ok','Finishes with spare distance in this worst case.'];
+    v.textContent=r[0];v.className='verdict '+r[1];lgv('vtext').textContent=r[2];lgv('s_t').textContent=m.t.toFixed(1);lgv('s_need').textContent=Math.round(m.need);lgv('s_m').textContent=Math.round(m.margin)}
+  lgv('s_av').textContent=p.S;lgFrame(0);
+}
+function lgFrame(tau){
+  const{x,W,H}=lgCv('#lg_sc'),p=LGP(),m=LG.model(p);x.clearRect(0,0,W,H);if(!W)return false;
+  const sx=(W-30)/(p.S+60),X=v=>10+(v+10)*sx,top=H*0.34,bot=H*0.66,rh=H*0.17;
+  x.fillStyle='#3a4046';x.fillRect(0,H*0.2,W,H*0.6);x.strokeStyle='#f2c230';x.setLineDash([14,10]);x.lineWidth=2;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);
+  const vo=p.vo/3.6,vl=p.vl/3.6,vc=p.vc/3.6,done=m.impossible?1e9:m.t;let t=tau,hit=false;
+  if(!m.impossible&&t>0&&t<done&&(p.S-vc*t)-vo*t<=30){t=(p.S-30)/(vo+vc);hit=true}
+  const xo=vo*t,inOpp=t>0&&t<done,xl=p.gb+vl*t,xc=p.S-vc*t,car=(a,L,y,c)=>{x.fillStyle=c;x.fillRect(X(a),y-rh/2,L*sx,rh)};
+  car(xl,p.Ll,top,'#9aa5ae');car(xo-4.5,4.5,inOpp?bot:top,'#f2c230');if(p.vc>0)car(xc,4.5,bot,'#d6402f');
+  x.fillStyle=cs().getPropertyValue('--tx');x.font='600 12px system-ui,sans-serif';x.fillText('your lane',8,H*0.2-5);x.fillText('oncoming lane',8,H*0.8+14);
+  if(hit){x.fillStyle=cs().getPropertyValue('--rd');x.font='700 22px system-ui,sans-serif';x.fillText('SQUEEZE',W/2-40,H*0.14)}
+  return hit;
+}
+let lgRaf;function lgPlay(){cancelAnimationFrame(lgRaf);const t0=performance.now(),step=n=>{const tau=(n-t0)/1000*0.7,hit=lgFrame(tau),m=LG.model(LGP());if(!hit&&(m.impossible?tau<8:tau<m.t+1))lgRaf=requestAnimationFrame(step)};lgRaf=requestAnimationFrame(step)}
+['vo','vl','vc','S','g','lt'].forEach(k=>lgv(k).oninput=()=>{cancelAnimationFrame(lgRaf);lgSim()});lgv('play').onclick=lgPlay;lgv('reset').onclick=()=>{cancelAnimationFrame(lgRaf);lgFrame(0)};
+function lgRun(pts,restore,isSample){
+  if(pts.length<20){alert('Need at least 20 GPS points.');return}
+  lgIsSample=!!isSample;
+  lgAudit=LG.analyse(pts,lgCfg());lgAudit.pts=pts;
+  if(!restore&&pts.length<4000)try{localStorage.setItem('rs_trace',JSON.stringify({pts,sample:lgIsSample}))}catch(e){}
+  refresh();
+}
+['al','ac','am','as'].forEach(k=>lgv(k).oninput=()=>{lgv('o_'+k).textContent=lgv(k).value;if(lgAudit)lgRun(lgAudit.pts,true,lgIsSample)});
+lgv('sample').onclick=()=>lgRun(LG.sampleRoad(),false,true);
+lgv('go').onclick=()=>lgRun(LG.parseTrace(lgv('paste').value),false,false);
+lgv('file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>lgRun(LG.parseTrace(t),false,false))};
+function renderLG(){
+  const pr=priorities();
+  $('#prio').innerHTML=pr.length?pr.map(it=>{const p=LVL[it.lvl];return'<tr><td data-l="Priority"><span class="tag '+p[0]+'">'+p[1]+'</span></td><td data-l="Type">'+it.kind+'</td><td data-l="What">'+it.what+'</td><td data-l="Evidence">'+it.ev+'</td><td data-l="Where">'+LOC(it.loc)+'</td><td data-l="Suggested action">'+it.act+'</td></tr>'}).join(''):'<tr><td colspan="6" class="mu">Nothing yet. Simulate riders on the Ride tab or load a road on the Overtake tab.</td></tr>';
+  const st=lgAudit?lgAudit.stretches:[];
+  lgv('rows').innerHTML=st.length?st.map((t,i)=>'<tr><td data-l="#">S'+(i+1)+'</td><td data-l="Length">'+t.len+' m</td><td data-l="Squeeze chance">'+Math.round(t.mean*100)+'% / '+Math.round(t.max*100)+'%</td><td data-l="Shortest sight">'+Math.round(t.minS)+' m</td><td data-l="Location">'+LOC(t.loc)+'</td><td data-l="Suggested fix">'+t.fix+'</td></tr>').join(''):'<tr><td colspan="6" class="mu">'+(lgAudit?'No stretch above the 25% squeeze threshold under these assumptions.':'No road loaded yet.')+'</td></tr>';
+  lgv('status').textContent=lgAudit?Math.round(lgAudit.total)+' m analysed'+(lgIsSample?' (synthetic sample road)':'')+', '+st.length+' squeeze stretch'+(st.length==1?'':'es')+'. See the Map and Fix list tabs.':'No road loaded yet.';
+  lgFrame(0);
+}
+addEventListener('resize',()=>drawMap());
+function refresh(){drawMap();renderFix();renderRecent();renderRep();renderLG()}
+
+(async()=>{
+  if(REST){
+    const pull=async()=>{try{events=await(await fetch('/api/reports')).json();passes=await(await fetch('/api/passes')).json();$('#store').textContent='Reports are shared unauthenticated via this server (wiped on free-tier restart; export CSV after each session).'}catch(e){$('#store').textContent='Server not reachable. Run node server.js and open from its URL.'}refresh()};
+    pull();setInterval(pull,5000);
+  }else{
+    try{events=JSON.parse(localStorage.getItem('hm_events')||'[]')}catch(e){}
+    $('#store').textContent='Reports are saved on this device only (export CSV after each session).';refresh();
+  }
+})();
+try{const raw=JSON.parse(localStorage.getItem('rs_trace')||'null');const pts=Array.isArray(raw)?raw:(raw&&raw.pts);if(pts&&pts.length>20)lgRun(pts,true,!!(raw&&raw.sample))}catch(e){}
+lgSim();refresh();
+</script></body></html>
