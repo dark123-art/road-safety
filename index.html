@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>RoadSense</title>
 <meta name="description" content="RoadSense: Safer Speeds on Rural Roads and Highways — crowd-sourced road surface hazard detection and kinematic overtaking-squeeze audit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <style>
 #recent table{min-width:0}#recent td{padding:8px 4px}#recent .b{padding:8px 10px}
 :root{--bg:#e9ecef;--sf:#fff;--tx:#14181b;--mu:#5a646d;--ln:#d4d9de;--yl:#f2c230;--rd:#d6402f;--bl:#3f73c4;--vi:#7b5fc4;--gr:#1f8a5b;--wn:#b9770e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -64,13 +65,21 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
  #fix td:last-child,#rep td:last-child{grid-column:1/-1}
 }
 @media print{nav,#alert,.noprint,.hero,#store{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}section:not(#rep){display:none!important}#rep{display:block!important}#rep table{min-width:0;width:100%}#rep thead{display:table-header-group}#rep tbody{display:table-row-group}#rep tr{display:table-row;background:none;border:0;padding:0}#rep td{display:table-cell;border-bottom:1px solid #ccc;padding:6px}#rep td::before{display:none}}
+#lmap{width:100%;height:62vh;min-height:360px;border:1px solid var(--ln);border-radius:10px;z-index:0}
+.leaflet-container{font:inherit}.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif;color:#14181b}
+.nexthz{margin:10px 0;padding:12px 14px;border-radius:10px;background:var(--rd);color:#fff;font:700 20px/1.25 system-ui,sans-serif}
+.nexthz.clear{background:var(--bg);color:var(--mu);font-weight:500;font-size:15px;border-left:4px solid var(--gr)}
+#alert{font-size:26px;padding:18px 14px;box-shadow:0 4px 16px rgba(0,0,0,.4)}#alert::before{content:"\26A0\FE0F  "}
+.sl{display:inline-block;background:#14181b;color:#fff;border-radius:12px;font:700 12px system-ui,sans-serif;padding:2px 8px;white-space:nowrap;border:2px solid #fff;transform:translate(-50%,-50%)}
+.hz{display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.45)}.hz.pend{border-style:dashed;opacity:.7}
 </style></head><body><div id="alert" role="alert"></div><main>
 <header class="hero">
   <div class="hero-top">
-    <div><h1>Road<b>Sense</b></h1><p class="sub">Safer Speeds on Rural Roads &amp; Highways — phones feel surface hazards, physics finds overtaking squeeze, authorities get one ranked fix list.</p></div>
+    <div><h1>Road<b>Sense</b></h1><p class="sub">Safer speeds for two-wheeler riders on rural roads &amp; highways — phones feel surface hazards, physics finds overtaking squeeze, authorities get one ranked fix list.</p></div>
     <button class="theme-btn noprint" id="themeBtn" type="button">Theme: Auto</button>
   </div>
 </header>
+<div id="netbar" class="note" role="status" hidden></div>
 <nav role="tablist"><button role="tab" aria-selected="true" data-t="ride">Ride</button><button role="tab" aria-selected="false" data-t="ot">Overtake</button><button role="tab" aria-selected="false" data-t="map">Map</button><button role="tab" aria-selected="false" data-t="fix">Fix list</button><button role="tab" aria-selected="false" data-t="rep">Report</button></nav>
 <section id="ride">
 <div class="card"><h2>Live ride</h2><p class="ridehint">Riding mode: put the phone away. Alerts are spoken.</p>
@@ -78,7 +87,7 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
 <button class="b big" id="start">Start ride</button><button class="b g" id="stop" hidden>Stop ride</button></div>
 <p class="mu">Start before you set off, then leave the phone alone. Alerts are spoken only. Ride your normal route at normal speed; never go for a pothole on purpose.</p>
 <div class="stats"><div><b id="sSpd">0</b><small>km/h</small></div><div><b id="sEv">0</b><small>hazards felt</small></div><div><b id="sGps">no</b><small>GPS</small></div><div><b id="sPre">–</b><small>precision</small></div></div>
-<p id="diag" class="diag" role="status"></p><div class="meter"><i id="meter"></i></div>
+<div class="nexthz clear" hidden></div><p id="diag" class="diag" role="status"></p><div class="meter"><i id="meter"></i></div>
 <div class="row"><label><input type="checkbox" id="test"> Test mode (shake the phone, any speed, nothing is sent)</label><label>Sensitivity <select id="sens"><option value="0.7">High</option><option value="1" selected>Normal</option><option value="1.4">Low</option></select></label><button class="b g" id="dim" type="button">Dim screen (keeps detecting)</button></div>
 <div class="row"><label><input type="checkbox" id="recOn" checked> Record raw sensor data (for tuning)</label><button class="b g" id="dlRaw" type="button">Download ride data (CSV)</button></div>
 <p class="mu" style="margin:8px 0 0"><small>Web pages cannot read motion sensors with the screen off. Dim screen keeps the screen on but black and ignores touches.</small></p>
@@ -89,19 +98,19 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
 <div class="card"><h2>Recent hazards you felt</h2><p class="mu">Mark each one Real or False after the ride. This gives you honest precision numbers for your report.</p><div id="recent" class="tw"></div></div>
 </section>
 <section id="ot" hidden>
-<div class="card"><h2>Can this overtake finish?</h2><p class="mu">Worst case: an oncoming vehicle first becomes visible at the available sight distance, just as you pull out. Constant speeds, 30 m minimum clearance.</p>
+<div class="card"><h2>Can this overtake finish?</h2><p class="mu">Worst case: an oncoming vehicle first becomes visible at the available sight distance, just as you pull out. Constant speeds, 30 m minimum clearance. You are modelled as a two-wheeler (2.2 m long, up to 100 km/h).</p>
 <div class="grid">
-<label>Your speed <span id="lg_o_vo">90</span> km/h<input type="range" id="lg_vo" min="40" max="130" value="90"></label>
+<label>Your speed (two-wheeler) <span id="lg_o_vo">90</span> km/h<input type="range" id="lg_vo" min="40" max="100" value="90"></label>
 <label>Vehicle ahead <span id="lg_o_vl">50</span> km/h<input type="range" id="lg_vl" min="15" max="90" value="50"></label>
-<label>Oncoming <span id="lg_o_vc">80</span> km/h<input type="range" id="lg_vc" min="0" max="130" value="80"></label>
+<label>Oncoming <span id="lg_o_vc">80</span> km/h<input type="range" id="lg_vc" min="0" max="100" value="80"></label>
 <label>Sight distance <span id="lg_o_S">300</span> m<input type="range" id="lg_S" min="60" max="800" step="10" value="300"></label>
-<label>Vehicle ahead is a<select id="lg_lt"><option value="4.5">car (4.5 m)</option><option value="12">truck (12 m)</option></select></label>
+<label>Vehicle ahead is a<select id="lg_lt"><option value="2">scooter / bike (2 m)</option><option value="4.5" selected>car (4.5 m)</option><option value="12">bus / truck (12 m)</option></select></label>
 <label>Gaps before / after <span id="lg_o_g">20 / 15</span> m<input type="range" id="lg_g" min="8" max="40" value="20"></label></div></div>
-<div class="card"><div class="row"><span id="lg_verdict" class="verdict v-ok">Clear</span><span id="lg_vtext" class="mu"></span></div>
+<div class="card"><div class="row"><span id="lg_verdict" class="verdict v-ok">Margin in model</span><span id="lg_vtext" class="mu"></span></div>
 <div class="stats auto"><div><b id="lg_s_t">0</b><small>seconds to finish</small></div><div><b id="lg_s_need">0</b><small>metres needed</small></div><div><b id="lg_s_av">0</b><small>metres visible</small></div><div><b id="lg_s_m">0</b><small>margin (m)</small></div></div>
 <canvas id="lg_sc"></canvas><div class="row" style="margin-top:10px"><button class="b" id="lg_play">Play overtake</button><button class="b g" id="lg_reset">Reset</button></div></div>
 <div class="card"><h2>Audit a road for overtaking squeeze</h2><p class="mu">Load a GPS trace of a two-lane road (CSV of lat,lon per line, or a GPX file), or try the synthetic sample road. RoadSense splits the trace into 10 m steps, estimates curve sight distance, and runs 800 simulated overtakes per step. Results appear on the Map and Fix list tabs.</p>
-<div class="row noprint"><button class="b" id="lg_sample">Load sample road (synthetic)</button><input type="file" id="lg_file" accept=".gpx,.csv,.txt" style="width:auto"></div>
+<div class="row noprint"><button class="b" id="lg_sample">Load sample road (synthetic)</button><input type="file" id="lg_file" accept=".gpx,.csv,.txt,.kml,.geojson,.json" style="width:auto"></div>
 <textarea id="lg_paste" rows="3" placeholder="…or paste lat,lon lines here" style="margin-top:8px"></textarea><button class="b g" id="lg_go" style="margin-top:8px">Analyse pasted trace</button><p class="mu" id="lg_status"></p></div>
 <div class="card"><h3>Assumptions you can change</h3><div class="grid">
 <label>Typical vehicle ahead <span id="lg_o_al">45</span> km/h<input type="range" id="lg_al" min="25" max="70" value="45"></label>
@@ -109,13 +118,14 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
 <label>Clear view to roadside on curves <span id="lg_o_am">4</span> m<input type="range" id="lg_am" min="1" max="15" value="4"></label>
 <label>Best sight on a straight <span id="lg_o_as">400</span> m<input type="range" id="lg_as" min="150" max="800" step="10" value="400"></label></div></div></section>
 <section id="map" hidden><div class="card"><div class="row" style="margin-bottom:8px"><label>Riders needed to confirm <select id="minR"><option>2</option><option selected>3</option><option>5</option></select></label>
-<span class="leg"><span><i style="background:var(--rd)"></i>pothole</span><span><i style="background:var(--bl)"></i>speed breaker</span><span><i style="background:var(--vi)"></i>rough patch</span><span><i style="background:var(--wn)"></i>other bump</span><span><i style="background:var(--gr)"></i>likely fixed</span><span><i style="background:var(--mu)"></i>unconfirmed</span><span><i style="background:hsl(0,70%,42%)"></i>squeeze risk (green = clear, red = squeeze; S1, S2… = worst curves)</span></span></div>
-<div id="map_syn" class="note" hidden></div><canvas id="cv" width="720" height="340"></canvas></div></section>
+<span class="leg"><span><i style="background:var(--rd)"></i>P pothole</span><span><i style="background:var(--bl)"></i>SB speed breaker</span><span><i style="background:var(--vi)"></i>R rough patch</span><span><i style="background:var(--wn)"></i>J other bump</span><span><i style="background:var(--gr)"></i>✓ likely fixed</span><span><i style="background:var(--mu)"></i>unconfirmed</span><span><i style="background:hsl(0,70%,42%)"></i>squeeze risk (green = clear, red = squeeze; S1, S2… = worst curves)</span></span></div>
+<div id="map_syn" class="note" hidden></div><div class="nexthz clear" hidden></div><div id="lmap" role="region" aria-label="Map of reported hazards and the audited road. The same information is listed in the Fix list tab." hidden></div><canvas id="cv" width="720" height="340" role="img" aria-label="Map of reported hazards and the audited road. The same information is listed in the Fix list tab."></canvas>
+<div class="row" style="margin-top:8px"><button class="b g" id="recentre" type="button">Fit all / follow me</button><small>Grey dashed = pending (not enough riders yet). Tap a dot for details.</small></div></div></section>
 <section id="fix" hidden><div class="card"><h2>Combined priority list</h2><p class="mu">Surface hazards found by riders' phones and overtaking-squeeze stretches found by simulation, in one ranked list. <b>Each kind is rated on its own scale, High first.</b></p><div id="fix_syn" class="note" hidden></div><div class="tw"><table><thead><tr><th>Priority</th><th>Type</th><th>What</th><th>Evidence</th><th>Where</th><th>Suggested action</th></tr></thead><tbody id="prio"></tbody></table></div></div>
 <div class="card"><h3>Overtaking-squeeze stretches (detail)</h3><p class="mu">Modelled from GPS curve geometry and 800 simulated overtakes per 10 m step — not a crash rate and not validated against crash data.</p><div class="tw"><table><thead><tr><th>#</th><th>Length</th><th>Squeeze chance (avg / worst)</th><th>Shortest sight</th><th>Location</th><th>Suggested fix</th></tr></thead><tbody id="lg_rows"></tbody></table></div></div>
 <div class="card"><div class="row"><h3 style="flex:1;margin:0">Surface hazards (repair detail)</h3><label>View <select id="view"><option value="day">Day</option><option value="night">Night</option></select></label><button class="b g" id="exp">Export CSV</button></div>
-<div class="tw"><table><thead><tr><th>Priority</th><th>Hazard</th><th>Riders</th><th>Reports</th><th>At night</th><th>Safe speed</th><th>Risk</th><th>Location (± est.)</th></tr></thead><tbody id="rows"></tbody></table></div><p id="fixed"></p>
-<p class="mu">Risk = average jolt × speed factor × night weight (1.3× in Night view, an assumption) × confidence. Safe speed is a simple rule by hazard type and jolt strength, not an engineering standard. Hazard type (pothole vs speed breaker) is tentative and is the weakest part of the detector. The ± figure assumes independent GPS errors, so real error can be larger. Reports are stored unauthenticated on the server and are wiped on a free-tier restart — export CSV after each session.</p></div></section>
+<div class="tw"><table><thead><tr><th>Priority</th><th>Hazard</th><th>Riders</th><th>Reports</th><th>At night</th><th>Suggested speed</th><th>Risk</th><th>Location (± est.)</th></tr></thead><tbody id="rows"></tbody></table></div><p id="fixed"></p>
+<p class="mu">Risk = average jolt × speed factor × night weight (1.3× in Night view, an assumption) × confidence. Suggested speed is a simple rule by hazard type and jolt strength, not an engineering standard. Hazard type (pothole vs speed breaker) is tentative and is the weakest part of the detector. The ± figure assumes independent GPS errors, so real error can be larger. Reports are stored unauthenticated on the server and are wiped on a free-tier restart — export CSV after each session.</p></div></section>
 <section id="rep" hidden><div class="card"><h2>Authority report</h2><div class="row noprint" style="margin-bottom:10px"><label style="display:flex;align-items:center;gap:8px;flex:1 1 260px">Road or stretch <input id="road" placeholder="e.g. College Road to NH48"></label><button class="b" id="prt">Print or save as PDF</button></div><div id="repbody"></div></div></section>
 <p class="mu" id="store"></p><div id="dimmer" hidden><p>RoadSense is detecting. Keep this tab open (do not press the power button).</p><button id="unlock" type="button"><i id="unfill"></i><span>Hold 1s to unlock</span></button><small style="color:#555">Or triple-tap anywhere on this screen</small></div></main>
 <script src="core.js"></script>
@@ -124,7 +134,7 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
 const LG={model,needs,pSq,analyse,sampleRoad,parseTrace,sight};
 const $=s=>document.querySelector(s);
 const REST=location.protocol.startsWith('http');
-let lgAudit=null,lgIsSample=false,events=[],trail=[],me=localStorage.getItem('hm_rider')||('r'+Math.random().toString(36).slice(2,8));
+let lgAudit=null,lgNote='',lgIsSample=false,events=[],trail=[],me=localStorage.getItem('hm_rider')||('r'+Math.random().toString(36).slice(2,8));
 try{localStorage.setItem('hm_rider',me)}catch(e){}
 let live=null,pos=null,heading=null,spdMs=0,det=null,alerted=new Set(),replayPos=null,mine=[];
 let passes=[],near={};
@@ -142,19 +152,40 @@ const cs=()=>getComputedStyle(document.documentElement);
  const apply=(init)=>{const m=modes[idx];if(m==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m);$('#themeBtn').textContent='Theme: '+m[0].toUpperCase()+m.slice(1);try{localStorage.setItem('rs_theme',m)}catch(e){};if(!init){drawMap();lgFrame(0)}};
  $('#themeBtn').onclick=()=>{idx=(idx+1)%3;apply(false)};apply(true);}
 
+let DV=0;const _cc={};
+function bump(){DV++}
+// Cluster once per data change (not on every GPS fix): result is cached per day/night view until events, passes or the rider threshold change.
+function getCl(night){const k=DV+'|'+minR(),n=night?1:0;if(!_cc[n]||_cc[n].k!==k)_cc[n]={k,v:cluster(events,minR(),passes,night)};return _cc[n].v}
+const num=v=>typeof v==='number'?v:(typeof v==='string'&&v.trim()!==''?Number(v):NaN);
+function normE(e){if(!e||!e.pos||!e.id)return null;const o={...e,pos:{lat:num(e.pos.lat),lon:num(e.pos.lon)},sev:num(e.sev),spd:num(e.spd),ts:num(e.ts),acc:num(e.acc)};if(![o.pos.lat,o.pos.lon,o.sev,o.spd,o.ts].every(Number.isFinite))return null;if(!Number.isFinite(o.acc))o.acc=15;return o}
+function normP(p){if(!p||!p.id)return null;const o={...p,lat:num(p.lat),lon:num(p.lon),ts:num(p.ts)};return[o.lat,o.lon,o.ts].every(Number.isFinite)?o:null}
+// Offline outbox: every report is kept on the phone until the server confirms it, then removed. Pulled data is merged by id, never replaces local rows.
+let outbox=[],flushing=false,netErr='',SINCE={r:0,p:0};
+try{outbox=JSON.parse(localStorage.getItem('rs_outbox')||'[]')}catch(e){}
+const saveBox=()=>{try{localStorage.setItem('rs_outbox',JSON.stringify(outbox))}catch(e){}};
+function netBar(){const el=$('#netbar');if(!el)return;const n=outbox.length;let t=REST?netErr:'';if(REST&&n)t+=(t?' ':'')+n+' report'+(n>1?'s':'')+' waiting to send. They are saved on this phone and go out automatically when the signal returns.';el.textContent=t;el.hidden=!t}
+async function flush(){
+  if(!REST||flushing||!outbox.length)return;flushing=true;
+  try{while(outbox.length){const it=outbox[0],r=await fetch(it.k==='p'?'/api/passes':'/api/reports',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(it.d)});
+    if(r.ok||r.status===400){outbox.shift();saveBox()}else break}}catch(e){}
+  flushing=false;netBar()}
+function mergeById(list,incoming,norm){const idx=new Map(list.map((x,i)=>[x.id,i]));let ch=false,mx=0;
+  for(const raw of incoming){const x=norm(raw);if(!x)continue;mx=Math.max(mx,x.ts);const i=idx.get(x.id);
+    if(i===undefined){idx.set(x.id,list.push(x)-1);ch=true}else if(list[i].ts!==x.ts){list[i]=x;ch=true}}
+  return{ch,mx}}
 function save(e){
-  events.push(e);
-  if(REST){fetch('/api/reports',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(e)}).catch(()=>{})}
+  events.push(e);bump();
+  if(REST){outbox.push({k:'r',d:e});saveBox();netBar();flush()}
   else{try{localStorage.setItem('hm_events',JSON.stringify(events))}catch(x){}}
 }
 function mkEvent(rider,sim){return e=>{const ev={id:rider+'_'+Math.round(e.t*1000)+'_'+Math.random().toString(36).slice(2,5),rider,ts:Date.now(),pos:{lat:e.pos.lat,lon:e.pos.lon},acc:e.pos.acc||8,sev:e.sev,spd:e.spd,type:e.type,mount:e.mount,sim:!!sim};save(ev);return ev}}
-function speak(t){$('#alert').textContent=t;$('#alert').style.display='block';clearTimeout(speak.h);speak.h=setTimeout(()=>$('#alert').style.display='none',4000);
+function speak(t){$('#alert').textContent=t;$('#alert').style.display='block';clearTimeout(speak.h);speak.h=setTimeout(()=>$('#alert').style.display='none',6000);
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);const u=new SpeechSynthesisUtterance(t);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function checkAlerts(p,hdg,sMs){
   if(hdg==null)return;const rad=Math.max(100,sMs*10);
-  for(const c of cluster(events,minR(),passes,realNight()).filter(c=>c.confirmed&&!c.fixed)){
+  for(const c of getCl(realNight()).filter(c=>c.confirmed&&!c.fixed)){
     const k=c.lat.toFixed(5)+c.lon.toFixed(5),d=dist(p,c);
-    if(d<rad&&angDiff(bearing(p,c),hdg)<45&&!alerted.has(k)){alerted.add(k);speak(NAME[c.type]+' ahead, '+Math.round(d/10)*10+' metres. Slow to '+c.safe+'.')}
+    if(d<rad&&angDiff(bearing(p,c),hdg)<45&&!alerted.has(k)){alerted.add(k);speak(NAME[c.type]+' ahead, '+Math.round(d/10)*10+' metres. Slow to '+c.safe+' kilometres per hour.')}
   }
 }
 function setDiag(msg,state){const el=$('#diag');el.textContent=msg||'';if(state)el.dataset.s=state;else el.removeAttribute('data-s')}
@@ -189,7 +220,7 @@ async function startRide(){
     if(pos&&dist(pos,np)>3)heading=g.coords.heading!=null&&!isNaN(g.coords.heading)?g.coords.heading:bearing(pos,np);
     spdMs=g.coords.speed!=null&&!isNaN(g.coords.speed)?g.coords.speed:(pos&&lastTs?dist(pos,np)/Math.max((g.timestamp-lastTs)/1000,0.5):0);
     lastTs=g.timestamp;pos=np;trail.push(np);$('#sSpd').textContent=Math.round(spdMs*3.6);
-    checkAlerts(pos,heading,spdMs);trackPass();drawMap();
+    checkAlerts(pos,heading,spdMs);nextHazard(pos,heading);trackPass();drawMap();
   },er=>{
     $('#sGps').parentElement.dataset.s='bad';$('#sGps').textContent=er.code===1?'blocked':er.code===2?'no fix':'timeout';
     pauseReason=er.code===1?'Paused: location permission blocked. Allow location in site settings.':'Paused: waiting for GPS fix.';
@@ -212,11 +243,11 @@ function stopRide(){
   removeEventListener('devicemotion',onMotion);
   if(live!=null&&navigator.geolocation)navigator.geolocation.clearWatch(live);
   live=null;det=null;if(wl)wl.release();$('#dimmer').hidden=true;$('#start').hidden=false;$('#stop').hidden=true;
-  document.body.classList.remove('riding');$('#meter').style.width='0';setDiag(pauseReason||'','bad');
+  document.body.classList.remove('riding');nextHazard(null);$('#meter').style.width='0';setDiag(pauseReason||'','bad');
 }
 function renderRecent(){
-  const el=$('#recent');if(!mine.length){el.innerHTML='<p class="mu">Nothing yet. Hazards you feel on a ride appear here.</p>';return}
-  el.innerHTML='<table><tbody>'+mine.slice(-8).reverse().map((m,i)=>{const k=mine.length-1-i;return`<tr><td>${NAME[m.ev.type]}</td><td>jolt ${m.ev.sev}</td><td>${m.ok===null?`<button class="b g" data-k="${k}" data-v="1">Real</button> <button class="b g" data-k="${k}" data-v="0">False</button>`:(m.ok?'Real':'False alarm')}</td></tr>`}).join('')+'</tbody></table>';
+  const el=$('#recent');if(!mine.length){el._h='empty';el.innerHTML='<p class="mu">Nothing yet. Hazards you feel on a ride appear here.</p>';return}
+  const h='<table><tbody>'+mine.slice(-8).reverse().map((m,i)=>{const k=mine.length-1-i;return`<tr><td>${NAME[m.ev.type]}</td><td>jolt ${m.ev.sev}</td><td>${m.ok===null?`<button class="b g" data-k="${k}" data-v="1">Real</button> <button class="b g" data-k="${k}" data-v="0">False</button>`:(m.ok?'Real':'False alarm')}</td></tr>`}).join('')+'</tbody></table>';if(el._h!==h){el._h=h;el.innerHTML=h}
   const L=mine.filter(m=>m.ok!==null);$('#sPre').textContent=L.length?Math.round(100*L.filter(m=>m.ok).length/L.length)+'%':'–';
 }
 $('#recent').onclick=e=>{const b=e.target.closest('button');if(!b)return;mine[+b.dataset.k].ok=b.dataset.v==='1';renderRecent()};
@@ -226,27 +257,28 @@ $('#sim').onclick=()=>{
   refresh();show('map');
 };
 $('#clr').onclick=async()=>{
-  events=events.filter(e=>!e.sim);passes=passes.filter(p=>!p.sim);alerted=new Set();
+  events=events.filter(e=>!e.sim);passes=passes.filter(p=>!p.sim);outbox=outbox.filter(x=>!x.d.sim);saveBox();bump();SINCE={r:0,p:0};alerted=new Set();
   if(REST){try{await fetch('/api/clear-sim',{method:'POST'})}catch(x){}}
   else{try{localStorage.setItem('hm_events',JSON.stringify(events))}catch(x){}}
   refresh();
 };
 $('#replay').onclick=()=>{
-  if(!cluster(events,minR(),passes,isNight()).some(c=>c.confirmed)){speak('Run the simulation first');return}
+  if(!getCl(isNight()).some(c=>c.confirmed)){speak('Run the simulation first');return}
   alerted=new Set();let d=0;clearInterval($('#replay').h);show('map');
-  $('#replay').h=setInterval(()=>{d+=9;replayPos={lat:SIM_ORIGIN.lat+d/111320,lon:SIM_ORIGIN.lon};checkAlerts(replayPos,0,8.3);drawMap();if(d>1100){clearInterval($('#replay').h);replayPos=null;drawMap()}},120);
+  $('#replay').h=setInterval(()=>{d+=9;replayPos={lat:SIM_ORIGIN.lat+d/111320,lon:SIM_ORIGIN.lon};checkAlerts(replayPos,0,8.3);nextHazard(replayPos,0);drawMap();if(d>1100){clearInterval($('#replay').h);replayPos=null;nextHazard(null);drawMap()}},120);
 };
 function markHit(p){for(const k in near)if(dist(p,near[k].c)<25)near[k].hit=true}
-function postPass(c){const p={rider:me,lat:c.lat,lon:c.lon,ts:Date.now(),sim:false};passes.push(p);if(REST)fetch('/api/passes',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(p)}).catch(()=>{})}
+const pid=()=>'p_'+me+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+function postPass(c){const p={id:pid(),rider:me,lat:c.lat,lon:c.lon,ts:Date.now(),sim:false};passes.push(p);bump();if(REST){outbox.push({k:'p',d:p});saveBox();netBar();flush()}}
 function trackPass(){
   if(!pos||spdMs*3.6<10)return;
-  for(const c of cluster(events,minR(),passes,false).filter(c=>c.confirmed)){const k=c.lat.toFixed(5)+c.lon.toFixed(5);if(dist(pos,c)<15&&!near[k])near[k]={hit:false,c}}
+  for(const c of getCl(false).filter(c=>c.confirmed)){const k=c.lat.toFixed(5)+c.lon.toFixed(5);if(dist(pos,c)<15&&!near[k])near[k]={hit:false,c}}
   for(const k in near){const n=near[k];if(dist(pos,n.c)>35){if(!n.hit)postPass(n.c);delete near[k]}}
 }
 $('#fix1').onclick=async()=>{
-  const c=cluster(events,minR(),passes,false).filter(c=>c.confirmed&&!c.fixed)[0];if(!c){speak('Run the simulation first');return}
-  const ps=['sim-4','sim-5'].map(r=>({rider:r,lat:c.lat,lon:c.lon,ts:Date.now()+1,sim:true}));passes.push(...ps);
-  if(REST)for(const p of ps)try{await fetch('/api/passes',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(p)})}catch(e){}
+  const c=getCl(false).filter(c=>c.confirmed&&!c.fixed)[0];if(!c){speak('Run the simulation first');return}
+  const ps=['sim-4','sim-5'].map(r=>({id:pid(),rider:r,lat:c.lat,lon:c.lon,ts:Date.now()+1,sim:true}));passes.push(...ps);bump();
+  if(REST){ps.forEach(p=>outbox.push({k:'p',d:p}));saveBox();flush()}
   refresh();show('fix');
 };
 $('#view').onchange=refresh;$('#road').oninput=renderRep;$('#prt').onclick=()=>print();
@@ -282,7 +314,12 @@ function updateDiag(){
 }
 setInterval(updateDiag,1000);
 
-function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));refresh()}
+function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});refresh()}
+document.querySelectorAll('nav button').forEach(b=>{b.id='tab-'+b.dataset.t;b.setAttribute('aria-controls',b.dataset.t);b.tabIndex=b.getAttribute('aria-selected')==='true'?0:-1});
+document.querySelectorAll('main > section').forEach(x=>{x.setAttribute('role','tabpanel');x.setAttribute('aria-labelledby','tab-'+x.id)});
+document.querySelector('nav').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('nav button')],i=bs.indexOf(document.activeElement);if(i<0)return;let j=-1;
+  if(e.key==='ArrowRight')j=(i+1)%bs.length;else if(e.key==='ArrowLeft')j=(i+bs.length-1)%bs.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=bs.length-1;
+  if(j<0)return;e.preventDefault();bs[j].focus();show(bs[j].dataset.t)});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('#minR').onchange=refresh;$('#start').onclick=startRide;$('#stop').onclick=stopRide;
 
@@ -292,12 +329,12 @@ function synNotice(){
   const parts=[];if(hasSim)parts.push('simulated riders');if(lgIsSample)parts.push('the built-in sample road');
   return 'Synthetic demo data active ('+parts.join(' and ')+'): for demonstration only, not field evidence.';
 }
-function drawMap(){
+function drawCanvas(){
   const cv=$('#cv');if(!cv||cv.offsetParent===null)return;
   const rc=cv.getBoundingClientRect(),dpr=2;
   if(cv.width!==Math.round(rc.width*dpr)||cv.height!==Math.round(rc.height*dpr)){cv.width=Math.round(rc.width*dpr);cv.height=Math.round(rc.height*dpr)}
   const x=cv.getContext('2d'),W=rc.width,H=rc.height;x.setTransform(dpr,0,0,dpr,0,0);
-  const cl=cluster(events,minR(),passes,isNight()),pts=[...cl,...trail,...(lgAudit?lgAudit.segs.map(g=>g.ll):[]),...(replayPos?[replayPos]:[])];
+  const cl=getCl(isNight()),pts=[...cl,...trail,...(lgAudit?lgAudit.segs.map(g=>g.ll):[]),...(replayPos?[replayPos]:[])];
   x.fillStyle=cs().getPropertyValue('--bg');x.fillRect(0,0,W,H);
   if(!pts.length){x.fillStyle=cs().getPropertyValue('--mu');x.font='15px system-ui,sans-serif';x.fillText('No data yet. Simulate riders on Ride or load a road on Overtake.',20,40);return}
   let la0=Math.min(...pts.map(p=>p.lat)),la1=Math.max(...pts.map(p=>p.lat)),lo0=Math.min(...pts.map(p=>p.lon)),lo1=Math.max(...pts.map(p=>p.lon));
@@ -317,21 +354,65 @@ function drawMap(){
   if(lgAudit){lgAudit.stretches.slice(0,8).forEach((t,i)=>{const[px,py]=P(lgAudit.segs[(t.a+t.b)>>1].ll);x.fillStyle=cs().getPropertyValue('--tx');x.beginPath();x.arc(px,py-16,12,0,7);x.fill();x.fillStyle=cs().getPropertyValue('--bg');x.font='700 12px system-ui,sans-serif';x.fillText('S'+(i+1),px-9,py-12)})}
   if(replayPos){const[px,py]=P(replayPos);x.fillStyle=cs().getPropertyValue('--tx');x.fillRect(px-6,py-6,12,12)}
 }
+
+const MP={m:null,follow:true,fitted:false};
+const cv_=n=>cs().getPropertyValue(n).trim();
+function mapInit(){
+  if(MP.m)return true;if(!window.L)return false;
+  const m=MP.m=L.map('lmap').setView([SIM_ORIGIN.lat,SIM_ORIGIN.lon],15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(m);
+  MP.road=L.layerGroup().addTo(m);MP.haz=L.layerGroup().addTo(m);MP.me=L.layerGroup().addTo(m);
+  m.on('dragstart',()=>{MP.follow=false});return true}
+function drawLeaflet(){
+  if($('#map').hidden)return;
+  $('#cv').style.display='none';$('#lmap').hidden=false;
+  if(!mapInit()){$('#lmap').hidden=true;$('#cv').style.display='';drawCanvas();return}
+  const m=MP.m;m.invalidateSize();MP.road.clearLayers();MP.haz.clearLayers();MP.me.clearLayers();
+  const cl=getCl(isNight()),mx=Math.max(...cl.map(c=>c.risk),1),bounds=[];
+  if(lgAudit){
+    lgAudit.segs.forEach((g,i)=>{if(!i)return;const a=lgAudit.segs[i-1].ll,b=g.ll;
+      L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:'hsl('+(120*(1-g.p))+',70%,42%)',weight:7,opacity:.85}).addTo(MP.road);bounds.push([b.lat,b.lon])});
+    lgAudit.stretches.slice(0,8).forEach((t,i)=>{const q=lgAudit.segs[(t.a+t.b)>>1].ll;
+      L.marker([q.lat,q.lon],{icon:L.divIcon({className:'',html:'<span class="sl">S'+(i+1)+'</span>',iconSize:[0,0]}),interactive:false}).addTo(MP.road)})}
+  if(trail.length>1){L.polyline(trail.map(p=>[p.lat,p.lon]),{color:cv_('--yl'),weight:4,dashArray:'8 8'}).addTo(MP.road);trail.forEach(p=>bounds.push([p.lat,p.lon]))}
+  const LET={pothole:'P',speed_breaker:'SB',rough_patch:'R',bump:'J'};
+  cl.forEach(c=>{
+    const col=c.fixed?cv_('--gr'):c.confirmed?cv_(COL[c.type]):cv_('--mu'),sz=Math.round(26+12*c.risk/mx);
+    const st=c.fixed?'likely fixed':c.confirmed?'confirmed':'pending ('+c.riders+' of '+minR()+' riders)';
+    const ic=L.divIcon({className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],html:'<span class="hz'+(c.confirmed?'':' pend')+'" style="width:'+sz+'px;height:'+sz+'px;background:'+col+'">'+(c.fixed?'\u2713':(LET[c.type]||'?'))+'</span>'});
+    L.marker([c.lat,c.lon],{icon:ic,title:NAME[c.type]+', '+st,alt:NAME[c.type]+', '+st})
+      .bindPopup('<b>'+NAME[c.type]+'</b><br>'+st+'<br>'+c.n+' report'+(c.n>1?'s':'')+' from '+c.riders+' rider'+(c.riders>1?'s':'')+'<br>average jolt '+c.sev.toFixed(1)+'<br>suggested speed '+c.safe+' km/h').addTo(MP.haz);
+    bounds.push([c.lat,c.lon])});
+  const p=replayPos||pos;
+  if(p)L.circleMarker([p.lat,p.lon],{radius:9,color:'#fff',weight:3,fillColor:cv_('--bl'),fillOpacity:1}).addTo(MP.me);
+  if(p&&MP.follow&&(replayPos||document.body.classList.contains('riding')))m.setView([p.lat,p.lon],Math.max(m.getZoom(),16),{animate:false});
+  else if(!MP.fitted&&bounds.length){m.fitBounds(bounds,{padding:[30,30],maxZoom:18});MP.fitted=true}
+}
+function drawMap(){if(window.L)drawLeaflet();else drawCanvas()}
+$('#recentre').onclick=()=>{MP.follow=true;MP.fitted=false;drawMap()};
+function nextHazard(p,hdg){
+  const els=document.querySelectorAll('.nexthz');
+  if(!p||hdg==null||(!document.body.classList.contains('riding')&&!replayPos)){els.forEach(e=>e.hidden=true);return}
+  let best=null;
+  for(const c of getCl(realNight()).filter(c=>c.confirmed&&!c.fixed)){const d=dist(p,c);if(d<600&&angDiff(bearing(p,c),hdg)<45&&(!best||d<best.d))best={c,d}}
+  els.forEach(e=>{e.hidden=false;
+    if(best){e.className='nexthz';e.textContent=NAME[best.c.type]+' '+Math.round(best.d/10)*10+' m ahead \u00b7 slow to '+best.c.safe+' km/h'}
+    else{e.className='nexthz clear';e.textContent='Road ahead clear of confirmed hazards'}})}
 const LOC=c=>`${c.lat.toFixed(6)}, ${c.lon.toFixed(6)} ${c.err!=null?'<small>±'+Math.round(c.err)+' m</small>':''} <a href="https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lon.toFixed(6)}" target="_blank" rel="noopener">open</a>`;
-const esc=t=>String(t).replace(/[<>&"]/g,'');
+const esc=t=>String(t).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const ACT={pothole:'Patch or resurface',speed_breaker:'Add paint markings and a warning sign',rough_patch:'Resurface or sign the loose surface',bump:'Inspect on site'};
 const LVL=[['lo','Low'],['me','Medium'],['hi','High']];
 
 function priorities(){
-  const items=[],cl=cluster(events,minR(),passes,isNight()).filter(c=>c.confirmed&&!c.fixed),mx=Math.max(...cl.map(c=>c.risk),1);
+  const items=[],cl=getCl(isNight()).filter(c=>c.confirmed&&!c.fixed),mx=Math.max(...cl.map(c=>c.risk),1);
   cl.forEach(c=>{const q=c.risk/mx;items.push({lvl:q>=0.66?2:q>=0.33?1:0,score:q,kind:'Surface hazard',what:NAME[c.type],loc:c,ev:c.riders+' riders, '+c.n+' reports',act:ACT[c.type]+'; riders told to slow to '+c.safe+' km/h'})});
   if(lgAudit)lgAudit.stretches.forEach((t,i)=>items.push({lvl:t.mean>=0.8?2:t.mean>=0.5?1:0,score:t.mean,kind:'Overtaking squeeze',what:'S'+(i+1)+': '+t.len+' m of road',loc:t.loc,ev:Math.round(t.mean*100)+'% of simulated overtakes squeezed; shortest sight '+Math.round(t.minS)+' m',act:t.fix}));
   return items.sort((a,b)=>b.lvl-a.lvl||b.score-a.score);
 }
 function renderFix(){
-  const all=cluster(events,minR(),passes,isNight()).filter(c=>c.confirmed),act=all.filter(c=>!c.fixed),mx=Math.max(...act.map(c=>c.risk),1);
+  const all=getCl(isNight()).filter(c=>c.confirmed),act=all.filter(c=>!c.fixed),mx=Math.max(...act.map(c=>c.risk),1);
   $('#rows').innerHTML=act.length?act.map(c=>{const q=c.risk/mx,p=q>=0.66?['hi','High']:q>=0.33?['me','Medium']:['lo','Low'];
-    return`<tr><td data-l="Priority"><span class="tag ${p[0]}">${p[1]}</span></td><td data-l="Hazard">${NAME[c.type]}</td><td data-l="Riders">${c.riders}</td><td data-l="Reports">${c.n}</td><td data-l="At night">${c.nightN}</td><td data-l="Safe speed">${c.safe} km/h</td><td data-l="Risk">${c.risk.toFixed(1)}</td><td data-l="Location">${LOC(c)}</td></tr>`}).join(''):'<tr><td colspan="8" class="mu">Nothing confirmed yet. A hazard needs reports from several different riders.</td></tr>';
+    return`<tr><td data-l="Priority"><span class="tag ${p[0]}">${p[1]}</span></td><td data-l="Hazard">${NAME[c.type]}</td><td data-l="Riders">${c.riders}</td><td data-l="Reports">${c.n}</td><td data-l="At night">${c.nightN}</td><td data-l="Suggested speed">${c.safe} km/h</td><td data-l="Risk">${c.risk.toFixed(1)}</td><td data-l="Location">${LOC(c)}</td></tr>`}).join(''):'<tr><td colspan="8" class="mu">Nothing confirmed yet. A hazard needs reports from several different riders.</td></tr>';
   const f=all.filter(c=>c.fixed);
   $('#fixed').innerHTML=f.length?'<b>Likely fixed ('+f.length+'):</b> '+f.map(c=>NAME[c.type]+' at '+c.lat.toFixed(5)+', '+c.lon.toFixed(5)).join('; ')+'. At least two riders passed without a jolt after the last report. A phone can miss a hazard, so check on site.':'';
   const syn=synNotice();
@@ -339,39 +420,41 @@ function renderFix(){
 }
 function renderRep(){
   const pr=priorities(),c=lgCfg(),riders=new Set(events.map(e=>e.rider)).size,syn=synNotice();
+  const tsx=events.map(e=>e.ts),span=tsx.length?'Reports dated '+new Date(Math.min(...tsx)).toLocaleDateString()+' to '+new Date(Math.max(...tsx)).toLocaleDateString()+'. ':'',ML=mine.filter(m=>m.ok!==null),MR=ML.filter(m=>m.ok).length,marks=ML.length?'Rider marking on this phone this session: '+MR+' real, '+(ML.length-MR)+' false alarm ('+Math.round(100*MR/ML.length)+'% precision from '+ML.length+' marked).':'No hazards were marked Real or False on this phone, so there is no precision figure.';
   $('#repbody').innerHTML='<h3>Road safety report: '+esc($('#road').value||'(road not named)')+'</h3>'+
-    '<p>'+new Date().toLocaleDateString()+' · '+events.length+' rider reports from '+riders+' riders · '+(lgAudit?Math.round(lgAudit.total)+' m of road audited for overtaking':'no road audited for overtaking')+' · '+(isNight()?'Night':'Day')+' risk view.</p>'+
+    '<p>'+new Date().toLocaleDateString()+' · '+events.length+' rider reports from '+riders+' riders · '+(lgAudit?Math.round(lgAudit.total)+' m of road audited for overtaking':'no road audited for overtaking')+' · '+(isNight()?'Night':'Day')+' risk view.</p>'+'<p class="mu">'+span+marks+'</p>'+
     (syn?'<div class="note"><b>'+syn+'</b></div>':'')+
     '<p class="mu">Surface hazards and overtaking-squeeze stretches are shown in one list, High first; each kind is rated on its own scale.</p>'+
     '<div class="tw"><table><thead><tr><th>#</th><th>Priority</th><th>Type</th><th>What</th><th>Evidence</th><th>Where</th><th>Suggested action</th></tr></thead><tbody>'+
     (pr.length?pr.map((it,i)=>'<tr><td data-l="#">'+(i+1)+'</td><td data-l="Priority">'+LVL[it.lvl][1]+'</td><td data-l="Type">'+it.kind+'</td><td data-l="What">'+it.what+'</td><td data-l="Evidence">'+it.ev+'</td><td data-l="Where">'+LOC(it.loc)+'</td><td data-l="Suggested action">'+it.act+'</td></tr>').join(''):'<tr><td colspan="7">Nothing confirmed yet.</td></tr>')+
     '</tbody></table></div>'+
     '<h3 style="margin-top:14px">Assumptions</h3><ul>'+
-    '<li><b>Surface hazards (phone motion + GPS):</b> requires '+minR()+' distinct riders within 15 m to confirm; marked likely fixed after 2 clean passes without a jolt; Night view applies a 1.3× risk weighting (an assumption); safe speeds follow a simple rule by hazard type and jolt strength, not an engineering standard.</li>'+
+    '<li><b>Surface hazards (phone motion + GPS):</b> requires '+minR()+' distinct riders within 15 m to confirm; marked likely fixed after 2 clean passes without a jolt; Night view applies a 1.3× risk weighting (an assumption); suggested speeds follow a simple rule by hazard type and jolt strength, not an engineering standard.</li>'+
     '<li><b>Overtaking squeeze (kinematic model):</b> 800 simulated overtakes per 10 m road step, 30 m minimum oncoming clearance. Assumed typical vehicle ahead '+c.al+' km/h, typical oncoming '+c.ac+' km/h, clear view to roadside on curves '+c.am+' m, best straight sight '+c.as+' m.</li>'+
     '</ul>'+
     '<h3>Honest limits</h3><ul>'+
     '<li>The built-in sample road and simulated riders are <b>synthetic</b> demo data, not field evidence.</li>'+
     '<li>Squeeze chance is a kinematic model, <b>not a crash rate</b>, and is <b>not validated against crash data</b>. Hills and vertical crests are not modelled, GPS noise can exaggerate curves, and real sight distance depends on roadside trees, walls, and traffic.</li>'+
     '<li>Surface-hazard type (<b>pothole vs speed breaker</b>) comes from the shape of a single jolt and is the weakest part of the detector; locations carry GPS error.</li>'+
+    '<li>Rider IDs are random and anonymous (no name, phone number or login). Each report stores the random ID, time, position, jolt, speed, hazard type, phone position and GPS accuracy. Clearing browser storage creates a new ID, so "confirmed by N riders" can be inflated by one person; treat it as a known limit until sign-in exists.</li>'+
     '<li><b>Verify every finding on site and compare with IRC:66</b> before changing road markings, signs, or speed limits.</li>'+
     '<li>Reports on the server are stored unauthenticated and are wiped when a free-tier host restarts — <b>export CSV after each session</b>.</li>'+
     '</ul>';
 }
 $('#exp').onclick=()=>{
-  const cl=cluster(events,minR(),passes,isNight()).filter(c=>c.confirmed),csv='priority_rank,type,riders,reports,risk,lat,lon,err_m,safe_kmh,night_reports,status\n'+cl.map((c,i)=>[i+1,c.type,c.riders,c.n,c.risk.toFixed(2),c.lat.toFixed(6),c.lon.toFixed(6),Math.round(c.err),c.safe,c.nightN,c.fixed?'likely_fixed':'active'].join(',')).join('\n');
+  const cl=getCl(isNight()).filter(c=>c.confirmed),csv='priority_rank,type,riders,reports,risk,lat,lon,err_m,safe_kmh,night_reports,status\n'+cl.map((c,i)=>[i+1,c.type,c.riders,c.n,c.risk.toFixed(2),c.lat.toFixed(6),c.lon.toFixed(6),Math.round(c.err),c.safe,c.nightN,c.fixed?'likely_fixed':'active'].join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='roadsense_repair_list.csv';a.click();
 };
 
 const lgv=id=>$('#lg_'+id);
-const LGP=()=>({vo:+lgv('vo').value,vl:+lgv('vl').value,vc:+lgv('vc').value,S:+lgv('S').value,gb:+lgv('g').value,ga:Math.round(+lgv('g').value*0.75),Ll:+lgv('lt').value,Lo:4.5});
+const LGP=()=>({vo:+lgv('vo').value,vl:+lgv('vl').value,vc:+lgv('vc').value,S:+lgv('S').value,gb:+lgv('g').value,ga:Math.round(+lgv('g').value*0.75),Ll:+lgv('lt').value,Lo:2.2});
 const lgCfg=()=>({al:+lgv('al').value,ac:+lgv('ac').value,am:+lgv('am').value,as:+lgv('as').value});
 function lgCv(id){const c=$(id),r=c.getBoundingClientRect(),d=2;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
 function lgSim(){
   ['vo','vl','vc','S'].forEach(k=>lgv('o_'+k).textContent=lgv(k).value);lgv('o_g').textContent=lgv('g').value+' / '+Math.round(lgv('g').value*0.75);
   const p=LGP(),m=LG.model(p),v=lgv('verdict');
   if(m.impossible){v.textContent='No overtake';v.className='verdict v-sq';lgv('vtext').textContent='You are not faster than the vehicle ahead.';['t','need','m'].forEach(k=>lgv('s_'+k).textContent='–')}
-  else{const r=m.margin<0?['Squeeze','v-sq','Oncoming vehicle closes within 30 m before you are back in lane.']:m.margin<0.2*m.need?['Marginal','v-mg','Finishes, but with under 20% spare distance.']:['Clear','v-ok','Finishes with spare distance in this worst case.'];
+  else{const r=m.margin<0?['Squeeze','v-sq','Oncoming vehicle closes within 30 m before you are back in lane.']:m.margin<0.2*m.need?['Marginal','v-mg','Finishes, but with under 20% spare distance.']:['Margin in model','v-ok','Finishes with spare distance in this worst case. This is a model result, not a clearance to overtake.'];
     v.textContent=r[0];v.className='verdict '+r[1];lgv('vtext').textContent=r[2];lgv('s_t').textContent=m.t.toFixed(1);lgv('s_need').textContent=Math.round(m.need);lgv('s_m').textContent=Math.round(m.margin)}
   lgv('s_av').textContent=p.S;lgFrame(0);
 }
@@ -382,7 +465,7 @@ function lgFrame(tau){
   const vo=p.vo/3.6,vl=p.vl/3.6,vc=p.vc/3.6,done=m.impossible?1e9:m.t;let t=tau,hit=false;
   if(!m.impossible&&t>0&&t<done&&(p.S-vc*t)-vo*t<=30){t=(p.S-30)/(vo+vc);hit=true}
   const xo=vo*t,inOpp=t>0&&t<done,xl=p.gb+vl*t,xc=p.S-vc*t,car=(a,L,y,c)=>{x.fillStyle=c;x.fillRect(X(a),y-rh/2,L*sx,rh)};
-  car(xl,p.Ll,top,'#9aa5ae');car(xo-4.5,4.5,inOpp?bot:top,'#f2c230');if(p.vc>0)car(xc,4.5,bot,'#d6402f');
+  car(xl,p.Ll,top,'#9aa5ae');car(xo-p.Lo,p.Lo,inOpp?bot:top,'#f2c230');if(p.vc>0)car(xc,4.5,bot,'#d6402f');
   x.fillStyle=cs().getPropertyValue('--tx');x.font='600 12px system-ui,sans-serif';x.fillText('your lane',8,H*0.2-5);x.fillText('oncoming lane',8,H*0.8+14);
   if(hit){x.fillStyle=cs().getPropertyValue('--rd');x.font='700 22px system-ui,sans-serif';x.fillText('SQUEEZE',W/2-40,H*0.14)}
   return hit;
@@ -390,8 +473,8 @@ function lgFrame(tau){
 let lgRaf;function lgPlay(){cancelAnimationFrame(lgRaf);const t0=performance.now(),step=n=>{const tau=(n-t0)/1000*0.7,hit=lgFrame(tau),m=LG.model(LGP());if(!hit&&(m.impossible?tau<8:tau<m.t+1))lgRaf=requestAnimationFrame(step)};lgRaf=requestAnimationFrame(step)}
 ['vo','vl','vc','S','g','lt'].forEach(k=>lgv(k).oninput=()=>{cancelAnimationFrame(lgRaf);lgSim()});lgv('play').onclick=lgPlay;lgv('reset').onclick=()=>{cancelAnimationFrame(lgRaf);lgFrame(0)};
 function lgRun(pts,restore,isSample){
-  if(pts.length<20){alert('Need at least 20 GPS points.');return}
-  lgIsSample=!!isSample;
+  if(pts.length<20){lgv('status').textContent='Need at least 20 GPS points in the trace ('+pts.length+' found). Check the file has lat,lon pairs, or a GPX, KML or GeoJSON track.';return}
+  lgIsSample=!!isSample;lgNote=restore?'':(pts.note||'');
   lgAudit=LG.analyse(pts,lgCfg());lgAudit.pts=pts;
   if(!restore&&pts.length<4000)try{localStorage.setItem('rs_trace',JSON.stringify({pts,sample:lgIsSample}))}catch(e){}
   refresh();
@@ -405,7 +488,7 @@ function renderLG(){
   $('#prio').innerHTML=pr.length?pr.map(it=>{const p=LVL[it.lvl];return'<tr><td data-l="Priority"><span class="tag '+p[0]+'">'+p[1]+'</span></td><td data-l="Type">'+it.kind+'</td><td data-l="What">'+it.what+'</td><td data-l="Evidence">'+it.ev+'</td><td data-l="Where">'+LOC(it.loc)+'</td><td data-l="Suggested action">'+it.act+'</td></tr>'}).join(''):'<tr><td colspan="6" class="mu">Nothing yet. Simulate riders on the Ride tab or load a road on the Overtake tab.</td></tr>';
   const st=lgAudit?lgAudit.stretches:[];
   lgv('rows').innerHTML=st.length?st.map((t,i)=>'<tr><td data-l="#">S'+(i+1)+'</td><td data-l="Length">'+t.len+' m</td><td data-l="Squeeze chance">'+Math.round(t.mean*100)+'% / '+Math.round(t.max*100)+'%</td><td data-l="Shortest sight">'+Math.round(t.minS)+' m</td><td data-l="Location">'+LOC(t.loc)+'</td><td data-l="Suggested fix">'+t.fix+'</td></tr>').join(''):'<tr><td colspan="6" class="mu">'+(lgAudit?'No stretch above the 25% squeeze threshold under these assumptions.':'No road loaded yet.')+'</td></tr>';
-  lgv('status').textContent=lgAudit?Math.round(lgAudit.total)+' m analysed'+(lgIsSample?' (synthetic sample road)':'')+', '+st.length+' squeeze stretch'+(st.length==1?'':'es')+'. See the Map and Fix list tabs.':'No road loaded yet.';
+  lgv('status').textContent=lgAudit?Math.round(lgAudit.total)+' m analysed'+(lgIsSample?' (synthetic sample road)':'')+', '+st.length+' squeeze stretch'+(st.length==1?'':'es')+'. See the Map and Fix list tabs.'+(lgNote?' '+lgNote:''):'No road loaded yet.';
   lgFrame(0);
 }
 addEventListener('resize',()=>drawMap());
@@ -413,10 +496,22 @@ function refresh(){drawMap();renderFix();renderRecent();renderRep();renderLG()}
 
 (async()=>{
   if(REST){
-    const pull=async()=>{try{events=await(await fetch('/api/reports')).json();passes=await(await fetch('/api/passes')).json();$('#store').textContent='Reports are shared unauthenticated via this server (wiped on free-tier restart; export CSV after each session).'}catch(e){$('#store').textContent='Server not reachable. Run node server.js and open from its URL.'}refresh()};
-    pull();setInterval(pull,5000);
+    outbox.forEach(x=>{if(x.k==='r'){const n=normE(x.d);if(n&&!events.some(e=>e.id===n.id))events.push(n)}else{const n=normP(x.d);if(n&&!passes.some(p=>p.id===n.id))passes.push(n)}});bump();netBar();
+    let first=true;
+    const pull=async()=>{
+      let ch=false;
+      try{
+        const [R,P]=await Promise.all([fetch('/api/reports?since='+SINCE.r).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('/api/passes?since='+SINCE.p).then(r=>{if(!r.ok)throw 0;return r.json()})]);
+        const a=mergeById(events,R,normE),b=mergeById(passes,P,normP);
+        if(a.mx)SINCE.r=Math.max(SINCE.r,a.mx-1000);if(b.mx)SINCE.p=Math.max(SINCE.p,b.mx-1000);
+        ch=a.ch||b.ch;netErr='';
+        $('#store').textContent='Reports are shared unauthenticated via this server (wiped on free-tier restart; export CSV after each session). Last synced '+new Date().toLocaleTimeString()+'.';
+      }catch(e){netErr='Server not reachable. Run node server.js and open from its URL.';$('#store').textContent=netErr}
+      netBar();if(ch)bump();if(ch||first)refresh();first=false};
+    const loop=async()=>{flush();if(!document.hidden||first)await pull();setTimeout(loop,document.body.classList.contains('riding')?15000:5000)};
+    loop();addEventListener('online',()=>{flush();pull()});
   }else{
-    try{events=JSON.parse(localStorage.getItem('hm_events')||'[]')}catch(e){}
+    try{events=JSON.parse(localStorage.getItem('hm_events')||'[]').map(normE).filter(Boolean);bump()}catch(e){}
     $('#store').textContent='Reports are saved on this device only (export CSV after each session).';refresh();
   }
 })();

@@ -16,3 +16,15 @@ const nz=sd=>{let st=99,out=[];const r=()=>{st=(st*1664525+1013904223)>>>0;retur
  const noisy=E.sampleRoad().map(p=>({lat:p.lat+g()*sd/111320,lon:p.lon+g()*sd/108500}));return[E.analyse(noisy,{...cfg,chord:3,rcap:1e9,smooth:0,minlen:0}).stretches.length,E.analyse(noisy,cfg).stretches.length]};
 console.log('GPS noise 0/1/2/3 m -> stretches [old method, current method]:',[0,1,2,3].map(sd=>sd+'m:'+JSON.stringify(nz(sd))).join('  '),'(true road: 3)');
 console.log('csv parse:',E.parseTrace('12.1,80.1\n12.2 80.2').length,'gpx parse:',E.parseTrace('<trkpt lon="80.5" lat="12.5"></trkpt>')[0].lat);
+// --- two-wheeler model and trace parser checks ---
+const car=E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:4.5,Lo:4.5}),bike=E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:4.5});
+console.log('two-wheeler default (2.2 m) needs less road than a 4.5 m car:',bike.need<car.need?'PASS':'FAIL',bike.need.toFixed(1)+' vs '+car.need.toFixed(1)+' m');
+console.log('Lo is used by the model:',E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:4.5,Lo:10}).need>car.need?'PASS':'FAIL');
+const rows=n=>Array.from({length:n},(_,i)=>[12.87+i*1e-4,80.2185+i*1e-4]);
+const P=E.parseTrace;let r=P('lat,lon\n'+rows(3).map(x=>x.join(',')).join('\n'));console.log('csv lat,lon:',r.length===3&&Math.abs(r[0].lat-12.87)<1e-9&&!r.note?'PASS':'FAIL');
+r=P('lon,lat\n'+rows(3).map(x=>x[1]+','+x[0]).join('\n'));console.log('csv with lon,lat header swapped:',Math.abs(r[0].lat-12.87)<1e-9&&r.note?'PASS':'FAIL');
+r=P(['95.1,26.2','94.9,26.3','89.5,26.4'].join('\n'));console.log('no header, first value over 90 -> lon,lat for the whole file:',r.length===3&&Math.abs(r[2].lat-26.4)<1e-9?'PASS':'FAIL');
+r=P('<gpx><rte><rtept lat="12.5" lon="80.5"></rtept><rtept lon="80.6" lat="12.6"></rtept></rte></gpx>');console.log('gpx route points:',r.length===2&&r[1].lat===12.6?'PASS':'FAIL');
+r=P('<kml><coordinates>80.1,12.1,0 80.2,12.2,0</coordinates></kml>');console.log('kml:',r.length===2&&r[0].lat===12.1&&r[0].lon===80.1?'PASS':'FAIL');
+r=P(JSON.stringify({type:'Feature',geometry:{type:'LineString',coordinates:[[80.1,12.1],[80.2,12.2]]}}));console.log('geojson line (lon,lat order):',r.length===2&&r[0].lat===12.1?'PASS':'FAIL');
+const a2=E.analyse(E.sampleRoad(),cfg);console.log('audit still finds the 3 stretches with the new rider model:',a2.stretches.length===3?'PASS':'FAIL ('+a2.stretches.length+')');
