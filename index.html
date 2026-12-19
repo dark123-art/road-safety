@@ -80,6 +80,7 @@ textarea{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;bac
 <div class="stats"><div><b id="sSpd">0</b><small>km/h</small></div><div><b id="sEv">0</b><small>hazards felt</small></div><div><b id="sGps">no</b><small>GPS</small></div><div><b id="sPre">–</b><small>precision</small></div></div>
 <p id="diag" class="diag" role="status"></p><div class="meter"><i id="meter"></i></div>
 <div class="row"><label><input type="checkbox" id="test"> Test mode (shake the phone, any speed, nothing is sent)</label><label>Sensitivity <select id="sens"><option value="0.7">High</option><option value="1" selected>Normal</option><option value="1.4">Low</option></select></label><button class="b g" id="dim" type="button">Dim screen (keeps detecting)</button></div>
+<div class="row"><label><input type="checkbox" id="recOn" checked> Record raw sensor data (for tuning)</label><button class="b g" id="dlRaw" type="button">Download ride data (CSV)</button></div>
 <p class="mu" style="margin:8px 0 0"><small>Web pages cannot read motion sensors with the screen off. Dim screen keeps the screen on but black and ignores touches.</small></p>
 </div>
 <div class="card"><h2>No bike handy? Simulate (synthetic)</h2>
@@ -127,6 +128,8 @@ let lgAudit=null,lgIsSample=false,events=[],trail=[],me=localStorage.getItem('hm
 try{localStorage.setItem('hm_rider',me)}catch(e){}
 let live=null,pos=null,heading=null,spdMs=0,det=null,alerted=new Set(),replayPos=null,mine=[];
 let passes=[],near={};
+const GPS_MAX=35;
+let rec=[],recOn=true;
 let test=false,mc=0,gap=0,hiddenAt=0,gpsAcc=null,lastTs=0,wl=null,pauseReason='';
 const COL={pothole:'--rd',speed_breaker:'--bl',rough_patch:'--vi',bump:'--wn'};
 const NAME={pothole:'Pothole',speed_breaker:'Speed breaker',rough_patch:'Rough patch',bump:'Bump'};
@@ -168,10 +171,11 @@ async function startRide(){
   if(!('ondevicemotion' in window)){
     pauseReason='Paused: no motion sensor on this device/browser.';setDiag(pauseReason,'bad');speak('No motion sensor on this device');return;
   }
-  mine=[];alerted=new Set();gpsAcc=null;pos=null;spdMs=0;lastTs=0;mc=0;
+  mine=[];rec=[];recOn=$('#recOn').checked;alerted=new Set();gpsAcc=null;pos=null;spdMs=0;lastTs=0;mc=0;
   const mount=$('#mount').value;
   det=new Detector(mount,e=>{
     if(test){mine.push({ev:{type:e.type,sev:e.sev},ok:null});renderRecent();$('#sEv').textContent=mine.length;return}
+    if(recOn)rec.push(['E',performance.now()/1000-0,'','','','','','','',e.sev,Math.round(e.spd),e.pos.lat,e.pos.lon,'',e.type+' jolt '+(e.jolt||'')+' first_swing '+(e.dir>0?'up':e.dir<0?'down':'?')+' width '+e.width].join(','));
     markHit(e.pos);const ev=mkEvent(me,false)(e);mine.push({ev,ok:null});renderRecent();$('#sEv').textContent=mine.length;
     if(navigator.vibrate)navigator.vibrate(50);refresh();
   },+$('#sens').value);
@@ -180,8 +184,8 @@ async function startRide(){
   live=navigator.geolocation?navigator.geolocation.watchPosition(g=>{
     const np={lat:g.coords.latitude,lon:g.coords.longitude,acc:g.coords.accuracy||99,t:performance.now()/1000};
     gpsAcc=np.acc;$('#sGps').textContent='±'+Math.round(np.acc)+' m';
-    $('#sGps').parentElement.dataset.s=np.acc<=15?'good':np.acc<=25?'ok':'bad';
-    if(np.acc>25)return;
+    $('#sGps').parentElement.dataset.s=np.acc<=15?'good':np.acc<=GPS_MAX?'ok':'bad';
+    if(np.acc>GPS_MAX)return;
     if(pos&&dist(pos,np)>3)heading=g.coords.heading!=null&&!isNaN(g.coords.heading)?g.coords.heading:bearing(pos,np);
     spdMs=g.coords.speed!=null&&!isNaN(g.coords.speed)?g.coords.speed:(pos&&lastTs?dist(pos,np)/Math.max((g.timestamp-lastTs)/1000,0.5):0);
     lastTs=g.timestamp;pos=np;trail.push(np);$('#sSpd').textContent=Math.round(spdMs*3.6);
@@ -198,10 +202,11 @@ function onMotion(e){
   if(!a||a.x==null||!det)return;const r=e.rotationRate,now=performance.now()/1000;
   const mag=Math.hypot(a.x,a.y,a.z)-(grav?9.81:0),g=r?Math.hypot(r.alpha||0,r.beta||0,r.gamma||0)*RAD:0;
   if(test){det.push(now,mag,g,99,{lat:0,lon:0,acc:99});return}
-  if(!pos||gpsAcc==null||gpsAcc>25||now-pos.t>3){det.push(now,mag,g,0,{lat:0,lon:0});return}
+  const rc=(sp,p)=>{if(recOn&&rec.length<300000)rec.push(['S',now.toFixed(3),a.x.toFixed(2),a.y.toFixed(2),a.z.toFixed(2),grav?1:0,g.toFixed(2),(det.y||0).toFixed(2),(det.z||0).toFixed(2),(det.score||0).toFixed(2),Math.round(sp*10)/10,p&&p.lat?p.lat.toFixed(6):'',p&&p.lon?p.lon.toFixed(6):'',gpsAcc==null?'':Math.round(gpsAcc),''].join(','))};
+  if(!pos||gpsAcc==null||gpsAcc>GPS_MAX||now-pos.t>3){det.push(now,mag,g,0,{lat:0,lon:0});rc(0,null);return}
   const dt=Math.min(now-pos.t,2);let cur=pos;
   if(spdMs>2&&heading!=null&&dt>0){const d=spdMs*dt/EARTH/RAD;cur={lat:pos.lat+d*Math.cos(heading*RAD),lon:pos.lon+d*Math.sin(heading*RAD)/Math.cos(pos.lat*RAD),acc:pos.acc+spdMs*dt*0.1}}
-  det.push(now,mag,g,spdMs*3.6,cur);
+  det.push(now,mag,g,spdMs*3.6,cur);rc(spdMs*3.6,cur);
 }
 function stopRide(){
   removeEventListener('devicemotion',onMotion);
@@ -248,6 +253,7 @@ $('#view').onchange=refresh;$('#road').oninput=renderRep;$('#prt').onclick=()=>p
 
 async function lockScreen(){try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}}
 document.addEventListener('visibilitychange',()=>{if(!det)return;if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt)gap+=Date.now()-hiddenAt;hiddenAt=0;lockScreen()}});
+$('#dlRaw').onclick=()=>{if(!rec.length){alert('No recorded data yet. Ride first (not Test mode).');return}const b=new Blob(['kind,t,ax,ay,az,incl_gravity,gyro,filtered,shape,score,kmh,lat,lon,gps_acc,note\n'+rec.join('\n')],{type:'text/csv'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='roadsense_'+$('#mount').value+'_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 $('#test').onchange=()=>{test=$('#test').checked;updateDiag()};
 $('#dim').onclick=()=>{if(det)$('#dimmer').hidden=false};
 {let raf=0,t0=0,taps=[];const dim=$('#dimmer'),ub=$('#unlock'),uf=$('#unfill');
@@ -265,14 +271,14 @@ function updateDiag(){
   const hz=mc;mc=0;let m='',st='ok';
   if(test){m=hz?'Test mode: shake the phone. Motion '+hz+' Hz (nothing sent).':'Test mode: shake the phone (waiting for motion events; nothing sent).';st='ok'}
   else if(hz===0){m='Paused: no motion data yet. Allow Motion & Orientation access and keep the screen on.';st='bad'}
-  else if(!pos){m='Paused: waiting for a GPS fix (accuracy <= 25 m). Go outside with a clear sky.';st='bad'}
-  else if(gpsAcc>25){m='Paused: GPS accuracy is ±'+Math.round(gpsAcc)+' m (worse than 25 m).';st='bad'}
+  else if(!pos){m='Paused: waiting for a GPS fix (accuracy <= '+GPS_MAX+' m). Go outside with a clear sky.';st='bad'}
+  else if(gpsAcc>GPS_MAX){m='Paused: GPS accuracy is ±'+Math.round(gpsAcc)+' m (worse than '+GPS_MAX+' m).';st='bad'}
   else if(spdMs*3.6<10){m='Paused: speed is '+Math.round(spdMs*3.6)+' km/h (under 10 km/h). Tick Test mode to test indoors.';st='ok'}
   else{m='Detecting. Motion '+hz+' Hz.';st='good'}
   if(gap>2000)m+=' Screen was away for '+Math.round(gap/1000)+' s (no detection then).';
   if(!wl)m+=' Screen-on lock is not active.';
   setDiag(m,st);
-  $('#meter').style.width=Math.min(100,(det.score||0)/((MOUNT_THR[$('#mount').value]||5)*(+$('#sens').value))*100)+'%';
+  $('#meter').style.width=Math.min(100,(det.score||0)/(det.thr||(MOUNT_THR[$('#mount').value]||5)*(+$('#sens').value))*100)+'%';
 }
 setInterval(updateDiag,1000);
 
