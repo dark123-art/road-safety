@@ -170,8 +170,8 @@ async function flush(){
     if(r.ok||r.status===400){outbox.shift();saveBox()}else break}}catch(e){}
   flushing=false;netBar()}
 function mergeById(list,incoming,norm){const idx=new Map(list.map((x,i)=>[x.id,i]));let ch=false,mx=0;
-  for(const raw of incoming){const x=norm(raw);if(!x)continue;mx=Math.max(mx,x.ts);const i=idx.get(x.id);
-    if(i===undefined){idx.set(x.id,list.push(x)-1);ch=true}else if(list[i].ts!==x.ts){list[i]=x;ch=true}}
+  for(const raw of incoming){const x=norm(raw);if(!x)continue;mx=Math.max(mx,x.rts||x.ts);const i=idx.get(x.id);
+    if(i===undefined){idx.set(x.id,list.push(x)-1);ch=true}else if(list[i].ts!==x.ts||(list[i].rts||0)!==(x.rts||0)){list[i]=x;ch=true}}
   return{ch,mx}}
 function save(e){
   events.push(e);bump();

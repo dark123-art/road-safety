@@ -20,7 +20,7 @@ RoadSense is for **two-wheeler riders on rural roads**. It merges **HazardMesh**
   - `node lg-test.js` (overtaking model & trace parsing)
 
 ## Tabs
-- **Ride:** Live hazard detection with clear pause reasons (GPS accuracy > 25 m, speed < 10 km/h, no motion permission/sensor), **Test mode** (shake phone at any speed without sending data), sensitivity selector, **Dim screen** (keeps screen on, black, ignores single touches; 1 s hold or triple-tap to unlock), **Real / False** precision buttons, 3-rider simulator, alert replay, and "Simulate a repair". Reports are saved on the phone first and sent when there is signal (an outbox), so weak signal does not lose them; a banner at the top shows how many are waiting.
+- **Ride:** Live hazard detection with clear pause reasons (GPS accuracy > 35 m, speed < 10 km/h, no motion permission/sensor), **Test mode** (shake phone at any speed without sending data), sensitivity selector, **Dim screen** (keeps screen on, black, ignores single touches; 1 s hold or triple-tap to unlock), **Real / False** precision buttons, 3-rider simulator, alert replay, and "Simulate a repair". Reports are saved on the phone first and sent when there is signal (an outbox), so weak signal does not lose them; a banner at the top shows how many are waiting.
 - **Overtake:** Interactive single-overtake simulator (verdict + canvas animation) and road audit (CSV, GPX, KML or GeoJSON upload, paste, or synthetic sample road; lon,lat files are detected and flagged) with editable model assumptions.
 - **Map:** Street map (Leaflet + OpenStreetMap) showing the road coloured green to red by squeeze risk, surface hazards drawn on top with letters (`P` pothole, `SB` speed breaker, `R` rough patch, `J` other bump, tick = likely fixed; dashed = pending, not enough riders yet), worst curves labelled `S1`, `S2`, ..., your position, and a "hazard ahead" banner while riding.
 - **Fix list:** One combined priority list mixing surface hazards and overtaking stretches (High first, each rated on its own scale), followed by separate detail tables, Day/Night view (`1.3×` night weight), and CSV export.
@@ -28,7 +28,7 @@ RoadSense is for **two-wheeler riders on rural roads**. It merges **HazardMesh**
 
 ## Live ride tips
 - Tick **Test mode** and shake the phone to verify motion sensors indoors at any speed (nothing is sent to the server).
-- Live detection requires GPS accuracy `<= 25 m` and speed `>= 10 km/h`; the status box explains whenever detection is paused.
+- Live detection requires GPS accuracy `<= 35 m` and speed `>= 10 km/h`; the status box explains whenever detection is paused.
 - Web pages cannot read motion sensors with the screen off — use **Dim screen** during a ride.
 
 ## Honest limits
