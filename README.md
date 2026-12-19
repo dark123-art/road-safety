@@ -14,10 +14,10 @@ RoadSense is for **two-wheeler riders on rural roads**. It merges **HazardMesh**
 - Open `http://localhost:3000` (API-compatible with HazardMesh Render deployment; `npm start` runs `node server.js`).
 - The map tiles come from OpenStreetMap, so the phone needs internet to show streets (a plain canvas map is the offline fallback).
 - Phones require **HTTPS** for GPS and motion sensors (e.g. Render HTTPS URL or `cloudflared tunnel --url http://localhost:3000`).
-- Syntax & unit checks:
-  - `node --check core.js && node --check lg-engine.js && node --check server.js && node --check t.js && node --check lg-test.js`
-  - `node t.js` (hazard detection & clustering)
-  - `node lg-test.js` (overtaking model & trace parsing)
+- Tests: `npm test` (runs both files below; exits with an error if any check fails)
+  - `node t.js` (hazard detection rate, type accuracy and false alarms per mount; crowd confirmation; "likely fixed" logic)
+  - `node lg-test.js` (overtaking model, trace parsing, audit robustness to 2-3 m GPS noise)
+- Tuning on real rides: download a ride with **Download ride data (CSV)**, then `node replay.js roadsense_pocket_....csv` (options: `--mount`, `--sens`, `--out found.csv`). It runs the current detector over the recording and compares it with what the live ride found.
 
 ## Tabs
 - **Ride:** Live hazard detection with clear pause reasons (GPS accuracy > 35 m, speed < 10 km/h, no motion permission/sensor), **Test mode** (shake phone at any speed without sending data), sensitivity selector, **Dim screen** (keeps screen on, black, ignores single touches; 1 s hold or triple-tap to unlock), **Real / False** precision buttons, 3-rider simulator, alert replay, and "Simulate a repair". Reports are saved on the phone first and sent when there is signal (an outbox), so weak signal does not lose them; a banner at the top shows how many are waiting.
@@ -39,4 +39,5 @@ RoadSense is for **two-wheeler riders on rural roads**. It merges **HazardMesh**
 - The overtaking model assumes a 2.2 m two-wheeler, a rider speed cap of 100 km/h and a vehicle-ahead cap of 85 km/h; these are modelling assumptions, not measurements, and "Margin in model" is not a clearance to overtake.
 - Rider IDs are random and anonymous (no name, phone number or login). Clearing browser storage creates a new ID, so "confirmed by N riders" can be inflated by one person until sign-in exists.
 - Always **verify on site and compare with IRC:66** before changing road markings, signs, or speed limits.
-- Reports are stored unauthenticated in `reports.json` / `passes.json` on the server and are wiped when a free-tier host restarts — **export CSV after every session**.
+- Reports are stored unauthenticated in `reports.json` / `passes.json` on the server and are wiped when a free-tier host restarts — **export CSV after every session**. Files are saved safely (temp file, then rename); a damaged file is kept as `*.bad-<time>` instead of being overwritten. Each address may send 120 reports per minute.
+- Pocket mode gives about 3 false alarms per km on the simulator's noise. Multi-rider confirmation keeps them off the fix list, but tune `MOUNT_CFG.pocket` with `replay.js` on real rides.

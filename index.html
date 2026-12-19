@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>RoadSense</title>
 <meta name="description" content="RoadSense: Safer Speeds on Rural Roads and Highways — crowd-sourced road surface hazard detection and kinematic overtaking-squeeze audit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 #recent table{min-width:0}#recent td{padding:8px 4px}#recent .b{padding:8px 10px}
 :root{--bg:#e9ecef;--sf:#fff;--tx:#14181b;--mu:#5a646d;--ln:#d4d9de;--yl:#f2c230;--rd:#d6402f;--bl:#3f73c4;--vi:#7b5fc4;--gr:#1f8a5b;--wn:#b9770e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -443,7 +443,7 @@ function renderRep(){
 }
 $('#exp').onclick=()=>{
   const cl=getCl(isNight()).filter(c=>c.confirmed),csv='priority_rank,type,riders,reports,risk,lat,lon,err_m,safe_kmh,night_reports,status\n'+cl.map((c,i)=>[i+1,c.type,c.riders,c.n,c.risk.toFixed(2),c.lat.toFixed(6),c.lon.toFixed(6),Math.round(c.err),c.safe,c.nightN,c.fixed?'likely_fixed':'active'].join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='roadsense_repair_list.csv';a.click();
+  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='roadsense_repair_list.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
 };
 
 const lgv=id=>$('#lg_'+id);

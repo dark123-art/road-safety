@@ -11,14 +11,18 @@ function classify(a,dur){
   const type=w>=0.45?'rough_patch':(w>=0.22&&idx.length<=2)?'speed_breaker':(idx.length>=2&&gap<0.4)?'pothole':'bump';
   return{type,width:+w.toFixed(2)};
 }
+// Handlebar detector. Type comes from the jolt's width plus the direction of its first big swing
+// (dip first = pothole, rise first = speed breaker or bump), the same rule BodyDetector uses.
 function LegacyDetector(mount,cb,k){
-  const thr=(MOUNT_THR[mount]||5)*(k||1);let px=0,y=0,v=0.36,win=null,last=-9;
+  const thr=(MOUNT_THR[mount]||5)*(k||1);let px=0,y=0,v=0.36,win=null,last=-9,ring=[];
   this.push=(t,mag,gyro,spd,pos)=>{
-    y=0.9*(y+mag-px);px=mag;v=0.998*v+0.002*y*y;
+    y=0.9*(y+mag-px);px=mag;v=0.998*v+0.002*y*y;ring.push([t,y]);while(t-ring[0][0]>0.15)ring.shift();
     const s=Math.abs(y)/(Math.sqrt(v)+0.3);this.score=s;
-    if(win){win.a.push(Math.abs(y));win.sev=Math.max(win.sev,s);
-      if(t-win.t0>=0.7){cb({...classify(win.a),t:win.t0,pos:win.pos,spd:win.spd,mount,sev:+win.sev.toFixed(1)});win=null;last=t}return}
-    if(s>thr&&spd>=10&&t-last>0.4&&!(mount==='pocket'&&gyro>3))win={t0:t,a:[Math.abs(y)],pos,spd,sev:s};
+    if(win){win.a.push(Math.abs(y));win.y.push(y);win.sev=Math.max(win.sev,s);
+      if(t-win.t0>=0.7){const cl=classify(win.a),zm=Math.max(...win.y.map(Math.abs)),i0=win.y.findIndex(q=>Math.abs(q)>=0.3*zm),dir=i0<0?0:Math.sign(win.y[i0]);
+        if(cl.type!=='rough_patch'&&dir)cl.type=dir<0?'pothole':(cl.width>=0.12?'speed_breaker':'bump');
+        cb({...cl,dir,t:win.t0,pos:win.pos,spd:win.spd,mount,sev:+win.sev.toFixed(1)});win=null;last=t}return}
+    if(s>thr&&spd>=10&&t-last>0.4&&!(mount==='pocket'&&gyro>3))win={t0:t,a:[Math.abs(y)],y:ring.map(r=>r[1]),pos,spd,sev:s};
   };
 }
 

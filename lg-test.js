@@ -1,4 +1,5 @@
-const fs=require('fs');eval(fs.readFileSync('lg-engine.js','utf8')+';global.E={model,needs,pSq,analyse,sampleRoad,parseTrace,sight,radius}');
+const fs=require('fs');let fails=0;const _log=console.log;console.log=(...a)=>{if(a.some(x=>typeof x==='string'&&/FAIL/.test(x)))fails++;_log(...a)};
+eval(fs.readFileSync(__dirname+'/lg-engine.js','utf8')+';global.E={model,needs,pSq,analyse,sampleRoad,parseTrace,sight,radius}');
 const m=E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:4.5,Lo:4.5});
 console.log('worked example (90 vs 50 km/h, oncoming 80, 20+15 m gaps): t=%s s, need=%s m, margin at S=300: %s m',m.t.toFixed(2),m.need.toFixed(1),(300-m.need).toFixed(1));
 console.log('truck ahead needs more:',E.model({vo:90,vl:50,vc:80,S:300,gb:20,ga:15,Ll:12,Lo:4.5}).need.toFixed(0),'m');
@@ -28,3 +29,10 @@ r=P('<gpx><rte><rtept lat="12.5" lon="80.5"></rtept><rtept lon="80.6" lat="12.6"
 r=P('<kml><coordinates>80.1,12.1,0 80.2,12.2,0</coordinates></kml>');console.log('kml:',r.length===2&&r[0].lat===12.1&&r[0].lon===80.1?'PASS':'FAIL');
 r=P(JSON.stringify({type:'Feature',geometry:{type:'LineString',coordinates:[[80.1,12.1],[80.2,12.2]]}}));console.log('geojson line (lon,lat order):',r.length===2&&r[0].lat===12.1?'PASS':'FAIL');
 const a2=E.analyse(E.sampleRoad(),cfg);console.log('audit still finds the 3 stretches with the new rider model:',a2.stretches.length===3?'PASS':'FAIL ('+a2.stretches.length+')');
+// GPS noise robustness: 20 noisy copies of the sample road at 2 m and 3 m (true road: 3 stretches)
+const noisyRoad=(sd,seed)=>{let st=seed;const r=()=>{st=(st*1664525+1013904223)>>>0;return st/4294967296},g=()=>Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2832*r());return E.sampleRoad().map(p=>({lat:p.lat+g()*sd/111320,lon:p.lon+g()*sd/108500}))};
+for(const [sd,need] of [[2,20],[3,16]]){let ok=0;for(let s=1;s<=20;s++)if(E.analyse(noisyRoad(sd,s*97),cfg).stretches.length===3)ok++;console.log('GPS noise '+sd+' m: exactly 3 stretches in '+ok+'/20 traces (need '+need+'):',ok>=need?'PASS':'FAIL')}
+// CSV with extra columns: header names the lat and lon columns
+r=P('time,lat,lon,ele\n'+rows(3).map((x,i)=>[1700000000+i,x[0],x[1],12].join(',')).join('\n'));console.log('csv time,lat,lon,ele uses the named columns:',r.length===3&&Math.abs(r[0].lat-12.87)<1e-9&&Math.abs(r[0].lon-80.2185)<1e-9?'PASS':'FAIL');
+r=P('id;longitude;latitude\n'+rows(3).map((x,i)=>[i,x[1],x[0]].join(';')).join('\n'));console.log('csv id;longitude;latitude:',r.length===3&&Math.abs(r[2].lat-12.8702)<1e-9&&r.note?'PASS':'FAIL');
+console.log(fails?fails+' check(s) failed':'All checks passed');process.exit(fails?1:0);

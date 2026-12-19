@@ -1,18 +1,37 @@
 // RoadSense server: serves the app and stores crowd hazard reports and clean passes. No dependencies. Run: node server.js
 const http=require('http'),fs=require('fs'),path=require('path');
 const PORT=process.env.PORT||3000,FILE=path.join(__dirname,'reports.json');
-let passes=[];const PF=path.join(__dirname,'passes.json');try{passes=JSON.parse(fs.readFileSync(PF,'utf8'))}catch(e){}
-const persistP=()=>fs.writeFile(PF,JSON.stringify(passes),()=>{});
+const PF=path.join(__dirname,'passes.json');
+// Load a data file. A missing file starts empty. A damaged file is kept as <name>.bad-<time> and never overwritten silently.
+function load(f){let txt;try{txt=fs.readFileSync(f,'utf8')}catch(e){return[]}
+  try{const v=JSON.parse(txt);if(Array.isArray(v))return v;throw new Error('not a list')}
+  catch(e){const bad=f+'.bad-'+Date.now();try{fs.renameSync(f,bad)}catch(x){}console.error('Could not read '+path.basename(f)+' ('+e.message+'). Kept it as '+path.basename(bad)+' and started empty.');return[]}}
+// Save safely: write a temp file, then rename it over the real one (a crash mid-write leaves the old file intact).
+// Writes are batched (at most one per second per file) and never overlap.
+function saver(f,get){let timer=null,busy=false,again=false;
+  const write=()=>{timer=null;if(busy){again=true;return}busy=true;const tmp=f+'.tmp';
+    fs.writeFile(tmp,JSON.stringify(get()),e=>{const done=e2=>{if(e||e2)console.error('Save failed for '+path.basename(f)+': '+(e||e2).message);busy=false;if(again){again=false;write()}};if(e)return done();fs.rename(tmp,f,done)})};
+  const fn=()=>{if(!timer)timer=setTimeout(write,1000)};
+  fn.now=()=>{if(timer){clearTimeout(timer);timer=null}try{fs.writeFileSync(f+'.tmp',JSON.stringify(get()));fs.renameSync(f+'.tmp',f)}catch(e){console.error('Save failed for '+path.basename(f)+': '+e.message)}};
+  return fn}
+let passes=load(PF);
 const num=x=>typeof x==='number'?x:(typeof x==='string'&&x.trim()!==''?Number(x):NaN),fin=x=>Number.isFinite(num(x));
 const rid=()=>'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
-let reports=[];try{reports=JSON.parse(fs.readFileSync(FILE,'utf8'))}catch(e){}
+let reports=load(FILE);
 // numbers saved as text by older versions are converted on load; unusable rows are dropped
 reports=reports.map(r=>r&&r.pos&&fin(r.pos.lat)&&fin(r.pos.lon)&&fin(r.sev)&&fin(r.spd)&&fin(r.ts)&&typeof r.id==='string'?{...r,pos:{lat:num(r.pos.lat),lon:num(r.pos.lon)},sev:num(r.sev),spd:num(r.spd),ts:num(r.ts),rts:fin(r.rts)?num(r.rts):num(r.ts),acc:fin(r.acc)?num(r.acc):15}:null).filter(Boolean);
 passes=passes.map((p,i)=>p&&fin(p.lat)&&fin(p.lon)&&fin(p.ts)?{...p,id:typeof p.id==='string'?p.id:'old'+i+'_'+p.ts,lat:num(p.lat),lon:num(p.lon),ts:num(p.ts),rts:fin(p.rts)?num(p.rts):num(p.ts)}:null).filter(Boolean);
 // ts = when the event happened on the phone (kept, so night/day counts and "clean pass after last report" stay correct for reports sent late from the offline outbox).
 // rts = when the server received it; ?since= sync uses rts, so a late upload still reaches every client. A phone clock more than 1 min ahead or 30 days behind is ignored and the server time is used.
 const evTs=(x,fb)=>{const t=num(x),n=Date.now();return Number.isFinite(t)&&t<=n+60000&&t>=n-30*864e5?t:fb};
-const persist=()=>fs.writeFile(FILE,JSON.stringify(reports),()=>{});
+const persist=saver(FILE,()=>reports),persistP=saver(PF,()=>passes);
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{persist.now();persistP.now();process.exit(0)});
+// Simple per-address limit on writes: 120 POSTs per minute is far above what one riding phone sends.
+const hits=new Map();
+function limited(req){const ip=(String(req.headers['x-forwarded-for']||'').split(',')[0].trim())||req.socket.remoteAddress||'?',now=Date.now();
+  let h=hits.get(ip);if(!h||now-h.t>60000){h={t:now,n:0};hits.set(ip,h)}h.n++;
+  if(hits.size>10000)for(const[k,v]of hits)if(now-v.t>60000)hits.delete(k);
+  return h.n>120}
 const TYPES=['pothole','speed_breaker','rough_patch','bump'];
 const ok=e=>e&&typeof e.id==='string'&&e.id.length<80&&e.pos&&fin(e.pos.lat)&&fin(e.pos.lon)&&Math.abs(num(e.pos.lat))<=90&&Math.abs(num(e.pos.lon))<=180&&fin(e.sev)&&fin(e.spd)&&typeof e.rider==='string'&&TYPES.includes(e.type);
 const STATIC={'/' :['index.html','text/html; charset=utf-8'],'/index.html':['index.html','text/html; charset=utf-8'],'/core.js':['core.js','application/javascript; charset=utf-8'],'/lg-engine.js':['lg-engine.js','application/javascript; charset=utf-8']};
@@ -22,18 +41,19 @@ http.createServer((req,res)=>{
   const url=(req.url||'/').split('?')[0];
   if(req.method==='GET'&&url==='/check')return send(200,'text/html; charset=utf-8',CHECK_PAGE);
   if(req.method==='GET'&&STATIC[url]){const[f,t]=STATIC[url];return send(200,t,fs.readFileSync(path.join(__dirname,f)))}
+  if(req.method==='POST'&&limited(req))return send(429,'text/plain','too many requests, try again in a minute');
   const since=+new URLSearchParams((req.url||'').split('?')[1]||'').get('since')||0; // ?since=<ts> returns only newer rows
   if(req.method==='GET'&&url==='/api/reports')return send(200,'application/json',JSON.stringify(since?reports.filter(r=>r.rts>since):reports));
   if(req.method==='POST'&&url==='/api/clear-sim'){reports=reports.filter(r=>!r.sim);passes=passes.filter(p=>!p.sim);persist();persistP();return send(200,'application/json','{}')}
   if(req.method==='POST'&&url==='/api/reports'){
-    let b='';req.on('data',d=>{b+=d;if(b.length>5000)req.destroy()});
-    req.on('end',()=>{try{const e=JSON.parse(b);if(!ok(e))return send(400,'text/plain','bad report');
+    let b='',big=false;req.on('data',d=>{if(big)return;b+=d;if(b.length>5000){big=true;b=''}});
+    req.on('end',()=>{if(big)return send(400,'text/plain','too large');try{const e=JSON.parse(b);if(!ok(e))return send(400,'text/plain','bad report');
       if(!reports.some(r=>r.id===e.id)){const {id,rider,ts,pos,sev,spd,type,mount,sim}=e;reports.push({id,rider:rider.slice(0,40),ts:evTs(ts,Date.now()),rts:Date.now(),pos:{lat:num(pos.lat),lon:num(pos.lon)},sev:Math.min(Math.max(num(sev),0),100),spd:Math.min(Math.max(num(spd),0),300),type,mount:typeof mount==='string'?mount.slice(0,12):'',acc:fin(e.acc)?Math.min(Math.max(num(e.acc),1),100):15,sim:!!sim});if(reports.length>5000)reports.shift();persist()}
       send(200,'application/json','{}')}catch(x){send(400,'text/plain','bad json')}});return}
   if(req.method==='GET'&&url==='/api/passes')return send(200,'application/json',JSON.stringify(since?passes.filter(p=>p.rts>since):passes));
   if(req.method==='POST'&&url==='/api/passes'){
-    let b='';req.on('data',d=>{b+=d;if(b.length>2000)req.destroy()});
-    req.on('end',()=>{try{const p=JSON.parse(b);if(typeof p.rider!=='string'||!fin(p.lat)||!fin(p.lon)||Math.abs(num(p.lat))>90||Math.abs(num(p.lon))>180)return send(400,'text/plain','bad pass');
+    let b='',big=false;req.on('data',d=>{if(big)return;b+=d;if(b.length>2000){big=true;b=''}});
+    req.on('end',()=>{if(big)return send(400,'text/plain','too large');try{const p=JSON.parse(b);if(typeof p.rider!=='string'||!fin(p.lat)||!fin(p.lon)||Math.abs(num(p.lat))>90||Math.abs(num(p.lon))>180)return send(400,'text/plain','bad pass');
       const id=typeof p.id==='string'&&p.id.length<80?p.id:rid();
       if(!passes.some(x=>x.id===id))passes.push({id,rider:p.rider.slice(0,40),lat:num(p.lat),lon:num(p.lon),ts:evTs(p.ts,Date.now()+(p.sim?1:0)),rts:Date.now(),sim:!!p.sim});if(passes.length>5000)passes.shift();persistP();send(200,'application/json','{}')}catch(x){send(400,'text/plain','bad json')}});return}
   send(404,'text/plain','not found');
