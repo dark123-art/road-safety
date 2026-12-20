@@ -24,7 +24,7 @@ const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%
 export function TapCheck({ items }: { items: DetectionSummary[] }) {
   const [taps, setTaps] = useState<Tap[] | null>(null)
   const [fileName, setFileName] = useState('')
-  const [tolS, setTolS] = useState<'3' | '5' | '8'>('5')
+  const [tolS, setTolS] = useState<'1.5' | '3' | '5'>('1.5')
   const [autoClock, setAutoClock] = useState(true)
   const [saving, setSaving] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -98,14 +98,14 @@ export function TapCheck({ items }: { items: DetectionSummary[] }) {
           </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Segmented<'3' | '5' | '8'>
+            <Segmented<'1.5' | '3' | '5'>
               label="Count as the same hazard within"
               value={tolS}
               onChange={setTolS}
               options={[
+                { value: '1.5', label: '±1.5 s' },
                 { value: '3', label: '±3 s' },
                 { value: '5', label: '±5 s' },
-                { value: '8', label: '±8 s' },
               ]}
             />
             <Segmented<'auto' | 'off'>
