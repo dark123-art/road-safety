@@ -17,6 +17,20 @@ export interface DetectionsMapProps {
   onSelect: (id: string) => void
   /** Change this number to fit the map to the current detections (e.g. after a filter change). */
   fitKey: number
+  /** The phone's position, drawn as "you are here". */
+  me?: { lat: number; lon: number } | null
+  /** Change `key` to fly the map to this point. */
+  centre?: { lat: number; lon: number; key: number } | null
+}
+
+function Centre({ centre }: { centre?: DetectionsMapProps['centre'] }) {
+  const map = useMap()
+  useEffect(() => {
+    if (centre) map.flyTo([centre.lat, centre.lon], Math.max(map.getZoom(), 16), { duration: 0.6 })
+    // Fly only when asked again (key), not when the position updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centre?.key, map])
+  return null
 }
 
 function Fit({ points, fitKey }: { points: [number, number][]; fitKey: number }) {
@@ -45,7 +59,7 @@ function FlyTo({ target }: { target: [number, number] | null }) {
   return null
 }
 
-export function DetectionsMap({ detections, selectedId, onSelect, fitKey }: DetectionsMapProps) {
+export function DetectionsMap({ detections, selectedId, onSelect, fitKey, me, centre }: DetectionsMapProps) {
   const placed = useMemo(() => detections.filter((d) => d.lat !== null && d.lon !== null), [detections])
   const points = useMemo(() => placed.map((d) => [d.lat, d.lon] as [number, number]), [placed])
   const selected = placed.find((d) => d.id === selectedId)
@@ -61,6 +75,7 @@ export function DetectionsMap({ detections, selectedId, onSelect, fitKey }: Dete
       <TileLayer url={OSM_TILES} attribution={ATTRIBUTION} maxZoom={19} className="rs-tiles" />
       <Fit points={points} fitKey={fitKey} />
       <FlyTo target={target} />
+      <Centre centre={centre} />
       {placed.map((d) => {
         const isSel = d.id === selectedId
         const cls = [
@@ -84,6 +99,11 @@ export function DetectionsMap({ detections, selectedId, onSelect, fitKey }: Dete
           </CircleMarker>
         )
       })}
+      {me && (
+        <CircleMarker center={[me.lat, me.lon]} radius={8} interactive={false} className="rs-me">
+          <Tooltip permanent={false}>You are here</Tooltip>
+        </CircleMarker>
+      )}
     </MapContainer>
   )
 }

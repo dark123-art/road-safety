@@ -16,6 +16,7 @@ import { getRiderId } from '@/lib/rider-id'
 import { SAMPLE_ROAD } from '@/lib/sample-road'
 import { createDeviceSensorSource, deviceSensorsAvailable } from '@/lib/sensors/device-source'
 import { createMockSensorSource } from '@/lib/sensors/mock-source'
+import { createNativeSensorSource, isNativeApp } from '@/lib/sensors/native-source'
 import type { GpsFix, SensorPermission, SensorSource } from '@/lib/sensors/types'
 import type {
   Detection,
@@ -128,6 +129,11 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
   const passedRef = useRef(new Set<string>())
   const lastWarnedRef = useRef<Hazard | null>(null)
   const levelTickRef = useRef(0)
+  // The newest GPS fix and ride status, kept outside React state so a burst of readings (the Android app
+  // catching up after the screen was off) is matched to the right position and time, not a stale one.
+  const fixRef = useRef<GpsFix | null>(null)
+  const permRef = useRef<Perm>({ motion: 'granted', location: 'granted' })
+  const statusRef = useRef<RideStatus>({ kind: 'idle' })
 
   // Default to the phone's own sensors where the browser allows them; remember the rider's choice.
   useEffect(() => {
@@ -135,7 +141,7 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
     try {
       saved = localStorage.getItem(SENSOR_MODE_KEY)
     } catch {}
-    setSensorModeState(saved === 'demo' || saved === 'phone' ? saved : deviceSensorsAvailable() ? 'phone' : 'demo')
+    setSensorModeState(saved === 'demo' || saved === 'phone' ? saved : isNativeApp() || deviceSensorsAvailable() ? 'phone' : 'demo')
   }, [])
 
   const status = deriveStatus(running, testMode, perm, fix, now || Date.now())
@@ -179,7 +185,8 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
 
   const onEvent = useCallback((e: DetectorEvent) => {
     const L = latest.current
-    const active = L.status.kind === 'detecting' || L.status.kind === 'test'
+    const st = statusRef.current
+    const active = st.kind === 'detecting' || st.kind === 'test'
     if (!active) return
     const atMs = Math.round(e.t * 1000)
     const source: DetectionSource = L.sensorMode === 'demo' ? 'demo' : L.testMode ? 'test' : 'phone'
@@ -189,7 +196,7 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
       id,
       type: e.type,
       jolt: e.jolt,
-      speedKmh: Math.round(L.fix?.speedKmh ?? 0),
+      speedKmh: Math.round(fixRef.current?.speedKmh ?? 0),
       lat: pos?.lat ?? 0,
       lon: pos?.lon ?? 0,
       at: atMs,
@@ -207,10 +214,10 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
       thr: thresholdFor(L.phonePosition, detectorSettings.get(), L.sensitivity),
       width: e.width,
       dir: e.dir,
-      speedKmh: Math.round(L.testMode ? (L.fix?.speedKmh ?? 0) : e.spdKmh),
+      speedKmh: Math.round(L.testMode ? (fixRef.current?.speedKmh ?? 0) : e.spdKmh),
       lat: pos?.lat ?? null,
       lon: pos?.lon ?? null,
-      gpsAccM: L.fix ? Math.round(L.fix.accuracyM) : null,
+      gpsAccM: fixRef.current ? Math.round(fixRef.current.accuracyM) : null,
       mount: L.phonePosition,
       sensitivity: L.sensitivity,
       source,
@@ -266,7 +273,8 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
     const mode = latest.current.sensorMode
     if (!sourceRef.current || sourceModeRef.current !== mode) {
       sourceRef.current?.stop()
-      sourceRef.current = mode === 'phone' ? createDeviceSensorSource() : createMockSensorSource(SAMPLE_ROAD)
+      sourceRef.current =
+        mode === 'demo' ? createMockSensorSource(SAMPLE_ROAD) : isNativeApp() ? createNativeSensorSource() : createDeviceSensorSource()
       sourceModeRef.current = mode
     }
     const source = sourceRef.current
@@ -279,25 +287,36 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
     prevDistRef.current.clear()
     passedRef.current.clear()
     setFix(null)
+    fixRef.current = null
     setPerm({ motion: 'granted', location: 'granted' })
+    permRef.current = { motion: 'granted', location: 'granted' }
     source.setScenario(scenario)
     source.setPhonePosition(phonePosition)
     source.start({
-      onPermission: (kind, state) => setPerm((p) => ({ ...p, [kind]: state })),
-      onGps: (f) => setFix(f),
+      onPermission: (kind, state) => {
+        permRef.current = { ...permRef.current, [kind]: state }
+        setPerm(permRef.current)
+      },
+      onGps: (f) => {
+        fixRef.current = f
+        setFix(f)
+      },
+      onStopped: () => stopRef.current(),
       onMotion: (s) => {
         const L = latest.current
         const tS = s.t / 1000
+        const st = deriveStatus(true, L.testMode, permRef.current, fixRef.current, s.t)
+        statusRef.current = st
         // Keep a few seconds of signal so each detection can be saved with its clip.
         const ring = ringRef.current
         ring.push({ t: tS, mag: s.mag, gyro: s.gyro })
         while (ring.length && tS - ring[0].t > CLIP_BEFORE_S + CLIP_AFTER_S + 1) ring.shift()
 
-        const f = L.fix
+        const f = fixRef.current
         const fresh = f && s.t - f.t <= FIX_STALE_MS && f.accuracyM <= GATES.maxGpsAccuracyM
         const pos = fresh ? projected(f, s.t) : null
         // Test mode works at any speed; otherwise only with good, fresh GPS (as the status banner says).
-        const spd = L.testMode ? 99 : L.status.kind === 'detecting' && fresh ? f.speedKmh : 0
+        const spd = L.testMode ? 99 : st.kind === 'detecting' && fresh ? f.speedKmh : 0
 
         if (L.recordRaw && !L.testMode) {
           const raw = rawRef.current
@@ -355,6 +374,9 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
     setLevel(0)
     setAhead(null)
   }, [finishClips])
+
+  const stopRef = useRef(stop)
+  stopRef.current = stop
 
   const setPhonePosition = useCallback(
     (p: PhonePosition) => {

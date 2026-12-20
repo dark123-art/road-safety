@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoadSense</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #100e0d; color: #f3efec;
+         font: 16px/1.5 system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  .tile { width: 72px; height: 72px; border-radius: 18px; background: #c94a0c; margin: 0 auto 20px; }
+  button { margin-top: 20px; font: 600 16px system-ui; padding: 14px 24px; border: 0; border-radius: 12px; background: #ff7a2e; color: #1a0d05; }
+  p { color: #a59d97; max-width: 32ch; margin: 8px auto 0; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="tile"></div>
+    <h1 style="font-size:22px;margin:0">RoadSense needs signal the first time</h1>
+    <p>Open it once with mobile data or Wi-Fi. After that it works without signal.</p>
+    <button onclick="location.reload()">Try again</button>
+  </div>
+</body>
+</html>

@@ -122,3 +122,7 @@ export const BATTERY = {
 } as const
 
 export const NIGHT_HOURS = { start: 19, end: 6 } as const
+
+/** Where Android riders download the app (built by .github/workflows/android.yml). */
+export const ANDROID_APK_URL =
+  process.env.NEXT_PUBLIC_ANDROID_APK_URL || 'https://github.com/dark123-art/road-safety/releases/latest/download/RoadSense.apk'

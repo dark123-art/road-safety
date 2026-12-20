@@ -1,5 +1,6 @@
 'use client'
 
+import { speakWarning } from '@/lib/sensors/native-source'
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { HazardBadge } from '@/components/rs/hazard-icon'
@@ -18,11 +19,7 @@ function useSpokenWarning(hazard: Hazard, enabled: boolean) {
   useEffect(() => {
     if (!enabled || spokenFor.current === hazard.id) return
     spokenFor.current = hazard.id
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(`${HAZARD_META[hazard.type].spoken} ahead. Slow to ${hazard.safeSpeedKmh}.`)
-    u.rate = 1.05
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(u)
+    speakWarning(`${HAZARD_META[hazard.type].spoken} ahead. Slow to ${hazard.safeSpeedKmh}.`)
   }, [hazard, enabled])
 }
 

@@ -21,3 +21,9 @@ create index if not exists detections_rider on public.detections (rider_id);
 
 -- Only the server (service role key) may read or write. Never put that key in the browser.
 alter table public.detections enable row level security;
+
+-- The server uses the service role key. Grant it the table explicitly
+-- (needed when "Grant API access to new tables automatically" is off). Browsers get no access.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.detections to service_role;
+revoke all on table public.detections from anon, authenticated;

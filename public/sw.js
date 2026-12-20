@@ -3,7 +3,7 @@
 // - App code (/_next/static): cached on first use (file names change with every release).
 // - Map tiles you have already seen: kept for offline use (up to 600).
 // - /api: always the network. Detections made offline wait in the phone database and upload later.
-const VERSION = 'v2'
+const VERSION = 'v3'
 const PAGES = `rs-pages-${VERSION}`
 const STATIC = `rs-static-${VERSION}`
 const TILES = 'rs-tiles'
@@ -59,19 +59,34 @@ async function cacheFirst(req, name, max) {
   return res
 }
 
+// A free server can take up to a minute to wake up. Wait this long for it, then show the saved page
+// (the fresh one still replaces it in the cache when it arrives).
+const PAGE_WAIT_MS = 4000
+
+async function savedPage(req) {
+  const url = new URL(req.url)
+  return (await caches.match(req, { ignoreSearch: true })) || (await caches.match(url.pathname)) || (await caches.match('/ride'))
+}
+
 async function networkFirst(req) {
-  try {
-    const res = await fetch(req)
-    if (res.ok) (await caches.open(PAGES)).put(req, res.clone())
+  const network = fetch(req).then(async (res) => {
+    if (res.ok) await (await caches.open(PAGES)).put(req, res.clone())
     return res
+  })
+  network.catch(() => {})
+  const saved = await savedPage(req)
+  if (!saved) {
+    try {
+      return await network
+    } catch {
+      return new Response('RoadSense is offline and this page was not saved yet.', { status: 503, headers: { 'content-type': 'text/plain' } })
+    }
+  }
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), PAGE_WAIT_MS))
+  try {
+    return (await Promise.race([network, timeout])) || saved
   } catch {
-    const url = new URL(req.url)
-    return (
-      (await caches.match(req, { ignoreSearch: true })) ||
-      (await caches.match(url.pathname)) ||
-      (await caches.match('/ride')) ||
-      new Response('RoadSense is offline and this page was not saved yet.', { status: 503, headers: { 'content-type': 'text/plain' } })
-    )
+    return saved
   }
 }
 

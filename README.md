@@ -25,6 +25,43 @@ RoadSense is an installable web app (PWA): one website that riders also add to t
 
 The installed app opens full screen, works with no signal (every screen is saved on the phone; detections upload when the signal returns), and keeps the map tiles you have already looked at. The service worker is `public/sw.js`; bump `VERSION` in it if you change what it saves.
 
+## Android app (free, detects with the screen off)
+
+The same app, wrapped as a native Android app (Capacitor). A native foreground service
+(`android/app/src/main/java/app/roadsense/rider/RideSensorService.java`) reads the motion sensor and GPS during a
+ride, so detection keeps running with the screen off and the phone in a pocket; a "RoadSense is detecting"
+notification shows meanwhile, with a Stop button. Readings are handed to the same JavaScript detector as the website
+(`lib/sensors/native-source.ts`), so both detect identically, and hazard warnings are spoken with Android's own voice.
+
+**Built for free by GitHub Actions** (`.github/workflows/android.yml`) on every push to `main`:
+
+1. Once: repository **Settings → Secrets and variables → Actions → Variables → New variable**:
+   `ROADSENSE_URL` = your website address, e.g. `https://roadsense-xxxx.onrender.com`.
+2. Push to `main` (or *Actions → Android app → Run workflow*). After about 5 minutes the APK is published at
+   `https://github.com/<owner>/<repo>/releases/latest/download/RoadSense.apk`. The website's Ride screen links to it on Android.
+3. Riders open that link on the phone, allow *Install unknown apps* once, and install. New builds install over the old one.
+
+The app shows the live website, so screen and server changes reach riders without a new APK; rebuild only when
+`android/`, `capacitor.config.ts` or `native-shell/` change. Without signal the app opens from its saved copy.
+
+**Signing key.** Builds are signed with the test key in `android/app/roadsense-test.keystore` (in this repo, so anyone
+could sign with it). Before giving the app out widely, make your own and add it as secrets; an app installed with one key
+can only be updated by the same key, so riders would reinstall once when you switch:
+
+```bash
+keytool -genkeypair -keystore roadsense.keystore -alias roadsense -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 roadsense.keystore   # paste the output as the secret ANDROID_KEYSTORE_BASE64
+```
+
+Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`roadsense`), `ANDROID_KEY_PASSWORD`.
+Keep `roadsense.keystore` safe and out of git.
+
+**Phones that stop background apps** (Xiaomi, Oppo, Vivo, Realme, some Samsung): Ride settings has a
+*Battery: no restrictions* button that opens the right setting.
+
+Developing locally needs Node 24 and Android Studio: `pnpm install`, `ROADSENSE_URL=https://… npx cap sync android`,
+then open the `android/` folder in Android Studio. iPhone is not included (Apple requires a Mac and a paid account).
+
 ## Deploy the website on Render (free)
 
 1. **Supabase** (permanent storage): create a free project at supabase.com → *SQL Editor* → paste and run `supabase/migrations/0001_detections.sql`. Then *Project Settings → API*: copy the **Project URL** and the **service_role** key.
@@ -119,5 +156,5 @@ docs: README, .env.example, Supabase migration
 - Short clips can't rebuild the long-term noise level exactly, so a few borderline detections can flip when replayed (tested: at least 95% of real hazards fire again).
 - Reports are unauthenticated. Clearing browser storage gives a phone a new rider id, so one person can count as several riders until sign-in exists.
 - On the server, hazards and clean passes are kept in memory; only detections are permanent (the hazard list is rebuilt from them after a restart). On the phone, hazard reports waiting for signal are kept in the open tab only, but the detections themselves are safe in the phone database and upload later.
-- Web pages cannot read motion sensors with the screen off: keep the screen on (Dim screen).
+- In a browser, motion sensors stop when the screen turns off: keep the screen on (Dim screen), or use the Android app.
 - Verify every finding on site and compare with IRC:66 before changing markings, signs or speed limits.

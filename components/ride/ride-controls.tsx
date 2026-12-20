@@ -1,7 +1,9 @@
 'use client'
 
-import { Database, Download, FlaskConical, History, MoonStar, SlidersHorizontal, Vibrate } from 'lucide-react'
+import { BatteryCharging, Database, Download, FlaskConical, History, MoonStar, SlidersHorizontal, Vibrate } from 'lucide-react'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { RoadSenseSensors, isNativeApp } from '@/lib/sensors/native-source'
 import { Segmented } from '@/components/rs/segmented'
 import { Card, btn } from '@/components/rs/states'
 import { ToggleRow } from '@/components/rs/toggle-row'
@@ -24,9 +26,27 @@ interface RideControlsProps {
 }
 
 export function RideControls(p: RideControlsProps) {
+  const [native, setNative] = useState(false)
+  useEffect(() => setNative(isNativeApp()), [])
   return (
     <Card className="flex flex-col gap-4 p-4">
       <h2 className="text-sm font-semibold text-muted-foreground">Ride settings</h2>
+      {native ? (
+        <div className="flex flex-col gap-2 rounded-xl bg-safe/10 p-3 text-sm">
+          <p>
+            <b>Detection keeps running with the screen off</b> and the phone in a pocket. A “RoadSense is detecting” notification stays while you ride.
+          </p>
+          <p className="text-muted-foreground">If rides stop by themselves, allow RoadSense to run in the background:</p>
+          <button type="button" onClick={() => void RoadSenseSensors.openBatterySettings()} className={cn(btn.secondary, 'w-full')}>
+            <BatteryCharging className="size-4" aria-hidden="true" />
+            Battery: no restrictions
+          </button>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          In a browser, detection pauses when the screen turns off. Keep RoadSense open (Dim screen saves battery), or use the Android app to ride with the screen off.
+        </p>
+      )}
       <ToggleRow
         icon={FlaskConical}
         label="Test mode"
@@ -62,7 +82,7 @@ export function RideControls(p: RideControlsProps) {
         onChange={p.onRecordRaw}
       />
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={p.onDim} className={btn.secondary}>
+        <button type="button" onClick={p.onDim} className={cn(btn.secondary, native && 'hidden')}>
           <MoonStar className="size-4" aria-hidden="true" />
           Dim screen
         </button>
