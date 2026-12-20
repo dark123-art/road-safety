@@ -1,6 +1,7 @@
 import { applyReport } from './hazard-store'
 import { authEnabled, signInRequired } from './auth-server'
 import { getDetectionDb } from './detections/server-db'
+import { DEFAULT_SETTINGS, bodyType } from './detector/engine'
 import { isNight } from './hazard-meta'
 import { SEED_HAZARDS } from './mock-data'
 import type { Hazard, PassReport } from './types'
@@ -43,7 +44,8 @@ export function getStoreReady(): Promise<Store> {
           const r = applyReport(store.hazards, {
             lat: d.lat,
             lon: d.lon,
-            type: d.type,
+            // Pocket and bag jolts saved before the width/strength rule are re-sorted with it.
+            type: d.mount !== 'handlebar' && d.type !== 'rough_patch' ? bodyType(d.width, d.jolt, DEFAULT_SETTINGS.classify) : d.type,
             jolt: d.jolt,
             speedKmh: d.speedKmh,
             riderId: d.userId ? `u-${d.userId}` : d.riderId,
