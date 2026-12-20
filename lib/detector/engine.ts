@@ -47,6 +47,12 @@ export interface BodySettings {
   win: number
   /** Rotation (rad/s) above which a jolt is ignored as the phone moving in the pocket. */
   gyro: number
+  /**
+   * The raw shake (|acceleration| without gravity) must reach this many m/s² around the jolt.
+   * Leg and body movement makes small filtered jolts; real hazards also shake the phone hard.
+   * Set from real pocket rides checked against a pillion's taps.
+   */
+  raw: number
   /** Seconds to wait after one detection before the next can start. */
   refractory: number
 }
@@ -70,11 +76,16 @@ export interface DetectorSettings {
   minSpeedKmh: number
 }
 
+/** Smallest raw shake (m/s²) a pocket jolt needs. From the 20 Dec 2026 ride, 68 taps: see tests/real-ride.test.ts. */
+export const RAW_POCKET = 5
+/** Not yet checked on a real bag ride, so it only drops the very smallest shakes. */
+export const RAW_BAG = 0.01
+
 export const DEFAULT_SETTINGS: DetectorSettings = {
   version: 1,
   handlebar: { thr: 5, hp: 0.9, win: 0.7, pre: 0.15, refractory: 0.4 },
-  pocket: { hp: 4, n: 2, zf: 4, zt: 0.3, ew: 0.04, thr: 2.2, pk: 3.2, abs: 1.1, win: 0.9, gyro: 9, refractory: 0.5 },
-  bag: { hp: 4, n: 2, zf: 4, zt: 0.3, ew: 0.04, thr: 2.4, pk: 3.2, abs: 1.2, win: 0.9, gyro: 9, refractory: 0.5 },
+  pocket: { hp: 4, n: 2, zf: 4, zt: 0.3, ew: 0.04, thr: 2.2, pk: 3.2, abs: 1.1, win: 0.9, gyro: 9, refractory: 0.5, raw: RAW_POCKET },
+  bag: { hp: 4, n: 2, zf: 4, zt: 0.3, ew: 0.04, thr: 2.4, pk: 3.2, abs: 1.2, win: 0.9, gyro: 9, refractory: 0.5, raw: RAW_BAG },
   classify: { roughWidth: 0.45, breakerWidth: 0.12 },
   sensitivity: { high: 0.7, normal: 1, low: 1.4 },
   minSpeedKmh: 10,
@@ -158,6 +169,8 @@ function refine(cl: { type: HazardKind; width: number }, dir: number, breakerWid
 
 interface Win {
   t0: number
+  /** Biggest raw |acceleration| from just before the trigger to the end of the window. */
+  raw: number
   a: number[]
   y: number[]
   pos: DetectorPos | null
@@ -218,7 +231,7 @@ function handlebarDetector(s: DetectorSettings, k: number, cb: (e: DetectorEvent
         return
       }
       if (sc > thr && spd >= minSpd && t - last > c.refractory) {
-        win = { t0: t, a: [Math.abs(y)], y: ring.map((r) => r[1]), pos, spd, sev: sc, pk: Math.abs(y) }
+        win = { t0: t, raw: 0, a: [Math.abs(y)], y: ring.map((r) => r[1]), pos, spd, sev: sc, pk: Math.abs(y) }
       }
     },
   }
@@ -249,6 +262,8 @@ function bodyDetector(mount: 'pocket' | 'bag', s: DetectorSettings, k: number, c
   let last = -9
   let score = 0
   const ring: [number, number][] = []
+  const rawRing: [number, number][] = []
+  const rawMin = c.raw * k
   return {
     get score() {
       return score
@@ -264,6 +279,8 @@ function bodyDetector(mount: 'pocket' | 'bag', s: DetectorSettings, k: number, c
       const dt = t - pt
       if (!(dt > 0)) return
       pt = t
+      rawRing.push([t, Math.abs(mag)])
+      while (rawRing.length && t - rawRing[0][0] > 0.5) rawRing.shift()
       if (dt > 0.5) {
         hx = new Array<number>(n).fill(0)
         hy = new Array<number>(n).fill(0)
@@ -301,7 +318,13 @@ function bodyDetector(mount: 'pocket' | 'bag', s: DetectorSettings, k: number, c
         win.y.push(zy)
         win.sev = Math.max(win.sev, sc)
         win.pk = Math.max(win.pk, ay)
+        win.raw = Math.max(win.raw, Math.abs(mag))
         if (t - win.t0 >= c.win) {
+          if (win.raw < rawMin) {
+            // Too small a shake for a real hazard: body or leg movement. Ignore it.
+            win = null
+            return
+          }
           const cl = classify(win.a, t - win.t0, s.classify.roughWidth)
           const dir = firstSwing(win.y, c.zt)
           cb({
@@ -321,7 +344,7 @@ function bodyDetector(mount: 'pocket' | 'bag', s: DetectorSettings, k: number, c
         return
       }
       if (settle <= 0 && sc > thr && ay > absMin && ay > c.pk * floor && spd >= minSpd && t - last > c.refractory && gyro <= c.gyro) {
-        win = { t0: t, a: [ay], y: ring.map((q) => q[1]), pos, spd, sev: sc, pk: ay }
+        win = { t0: t, raw: Math.max(...rawRing.map((q) => q[1])), a: [ay], y: ring.map((q) => q[1]), pos, spd, sev: sc, pk: ay }
       }
     },
   }
