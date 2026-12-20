@@ -144,7 +144,7 @@ export function RideScreen() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <AnimatePresence>
         {ahead && (
-          <div className="sticky top-2 z-30">
+          <div className="sticky top-[calc(4.5rem+var(--sat))] z-30">
             <HazardAheadBanner key={ahead.hazard.id + String(ahead.replay)} hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} />
           </div>
         )}
@@ -211,7 +211,7 @@ export function RideScreen() {
             {showLatest && <DetectionCard key={latest.id} detection={latest} onLabel={ride.labelDetection} />}
           </AnimatePresence>
 
-          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl border bg-card/95 p-2 pl-4 shadow-card backdrop-blur-lg lg:bottom-4">
+          <div className="sticky bottom-[calc(4.75rem+var(--sab))] z-20 flex items-center gap-3 rounded-2xl border bg-card/95 p-2 pl-4 shadow-card backdrop-blur-lg lg:bottom-4">
             <div className="flex min-w-0 flex-col">
               <span className="text-xs font-medium text-muted-foreground">Ride time</span>
               <span className="font-mono text-lg font-semibold tabular-nums" aria-live="off">

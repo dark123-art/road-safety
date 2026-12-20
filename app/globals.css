@@ -501,3 +501,10 @@ html[data-splash-seen] .rs-splash {
 .rs-det--selected { stroke: var(--foreground); stroke-width: 4; }
 .rs-det--other { fill-opacity: 0.55; }
 .rs-me { fill: var(--rider); fill-opacity: 1; stroke: #fff; stroke-width: 3; }
+
+/* Room for the phone's status bar (top) and gesture/button bar (bottom), in the installed apps.
+   env() is the standard; Capacitor sets --safe-area-inset-* itself on Android WebViews older than 140. */
+:root {
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}

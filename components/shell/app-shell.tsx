@@ -70,7 +70,7 @@ function BottomTabs() {
   return (
     <nav
       aria-label="Main"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-[var(--sab)] backdrop-blur-lg lg:hidden"
     >
       <ul className="mx-auto flex max-w-lg">
         {NAV_ITEMS.filter((i) => i.mobile).map(({ href, short: label, icon: Icon }) => {
@@ -105,7 +105,7 @@ function BottomTabs() {
 
 function TopBar() {
   return (
-    <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b bg-background/88 px-4 backdrop-blur-lg lg:px-8">
+    <header className="no-print sticky top-0 z-30 flex h-[calc(4rem+var(--sat))] items-center pt-[var(--sat)] justify-between gap-3 border-b bg-background/88 px-4 backdrop-blur-lg lg:px-8">
       <Link href="/ride" className="lg:hidden" aria-label="RoadSense home">
         <Logo />
       </Link>

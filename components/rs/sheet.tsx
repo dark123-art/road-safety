@@ -42,7 +42,7 @@ export function Sheet({ open, onOpenChange, title, description, children, classN
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </div>
-          <div className="flex-1 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
+          <div className="flex-1 overflow-y-auto px-5 pb-[calc(1.5rem+var(--sab))]">{children}</div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
