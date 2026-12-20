@@ -8,6 +8,7 @@ import { useApp } from '@/components/providers/app-provider'
 import { useRideContext } from '@/components/providers/ride-provider'
 import { cn } from '@/lib/utils'
 import { ConnectionStatus } from './connection-status'
+import { InstallAppButton } from './install-app'
 import { Logo } from './logo'
 import { NAV_ITEMS } from './nav-items'
 import { ThemeToggle } from './theme-toggle'
@@ -110,6 +111,7 @@ function TopBar() {
       </Link>
       <span className="hidden text-sm text-muted-foreground lg:block">Chennai · ECR and OMR loop</span>
       <div className="flex items-center gap-1">
+        <InstallAppButton className="mr-1" />
         <ConnectionStatus />
         <ThemeToggle />
       </div>

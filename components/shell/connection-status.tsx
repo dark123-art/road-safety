@@ -22,7 +22,7 @@ export function ConnectionStatus() {
         role="status"
       >
         {online ? <Wifi className="size-3.5" aria-hidden="true" /> : <WifiOff className="size-3.5" aria-hidden="true" />}
-        {online ? 'Online' : 'Offline'}
+        <span className="sr-only sm:not-sr-only">{online ? 'Online' : 'Offline'}</span>
       </span>
       <button
         type="button"

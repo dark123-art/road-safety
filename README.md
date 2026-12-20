@@ -16,6 +16,23 @@ pnpm build && pnpm start
 
 Phones only give motion sensors and GPS to **https** pages. To try on a phone, deploy it, or run `cloudflared tunnel --url http://localhost:3000` and open the https address it prints, in Chrome or Safari (not inside WhatsApp or Instagram).
 
+## Install it as an app
+
+RoadSense is an installable web app (PWA): one website that riders also add to their home screen.
+
+- **Android (Chrome):** open the site and tap **Install** in the top bar (or ⋮ menu → *Install app*).
+- **iPhone (Safari):** tap **Install** for the steps: Share → *Add to Home Screen*.
+
+The installed app opens full screen, works with no signal (every screen is saved on the phone; detections upload when the signal returns), and keeps the map tiles you have already looked at. The service worker is `public/sw.js`; bump `VERSION` in it if you change what it saves.
+
+## Deploy the website on Render (free)
+
+1. **Supabase** (permanent storage): create a free project at supabase.com → *SQL Editor* → paste and run `supabase/migrations/0001_detections.sql`. Then *Project Settings → API*: copy the **Project URL** and the **service_role** key.
+2. **Render:** *New → Blueprint* → pick this repo. It reads `render.yaml` and asks for `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: paste the two values.
+3. Open the `https://….onrender.com` address on your phone and tap **Install**.
+
+Free Render services sleep after 15 minutes without visitors; the first visit after that takes about a minute. Detections are safe meanwhile (on the phone, then in Supabase).
+
 ## Screens
 
 | Tab | What it does |
