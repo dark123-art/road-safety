@@ -77,8 +77,9 @@ export const nav = {
     }
   },
 
-  async search(q: string, near: LatLon | null): Promise<Place[]> {
+  async search(q: string, near: LatLon | null, quick = false): Promise<Place[]> {
     const p = new URLSearchParams({ q })
+    if (quick) p.set('quick', '1')
     if (near) p.set('near', `${near[0].toFixed(4)},${near[1].toFixed(4)}`)
     const res = await fetch(`/api/geocode?${p}`)
     const body = (await res.json().catch(() => ({}))) as { places?: Place[]; error?: string }
@@ -86,15 +87,31 @@ export const nav = {
     return body.places ?? []
   },
 
-  /** Plan a road route from `from` to the place, and keep it until cleared or arrived. */
+  /** Up to 3 road routes from `from` to the place (not kept: choose one with setRoute). */
+  async plan(to: Place, from: LatLon): Promise<NavRoute[]> {
+    const p = new URLSearchParams({ from: `${from[0]},${from[1]}`, to: `${to.lat},${to.lon}` })
+    const res = await fetch(`/api/route?${p}`)
+    const body = (await res.json().catch(() => ({}))) as {
+      path?: LatLon[]
+      distanceM?: number
+      durationS?: number
+      routes?: { path: LatLon[]; distanceM: number; durationS: number }[]
+      error?: string
+    }
+    if (!res.ok || !body.path?.length) throw new Error(body.error || 'No route found')
+    const list = body.routes?.length ? body.routes : [{ path: body.path, distanceM: body.distanceM ?? 0, durationS: body.durationS ?? 0 }]
+    return list.map((r) => ({ to, path: r.path, cum: cumulative(r.path), distanceM: r.distanceM, durationS: r.durationS }))
+  },
+
+  /** Keep this route for the ride, until cleared or arrived. */
+  setRoute: (route: NavRoute) => set({ route, error: null, loading: false }),
+
+  /** Plan and keep the first route (used for re-routing during a ride). */
   async go(to: Place, from: LatLon) {
     set({ loading: true, error: null })
     try {
-      const p = new URLSearchParams({ from: `${from[0]},${from[1]}`, to: `${to.lat},${to.lon}` })
-      const res = await fetch(`/api/route?${p}`)
-      const body = (await res.json().catch(() => ({}))) as { path?: LatLon[]; distanceM?: number; durationS?: number; error?: string }
-      if (!res.ok || !body.path?.length) throw new Error(body.error || 'No route found')
-      set({ loading: false, route: { to, path: body.path, cum: cumulative(body.path), distanceM: body.distanceM ?? 0, durationS: body.durationS ?? 0 } })
+      const [first] = await nav.plan(to, from)
+      set({ loading: false, route: first })
     } catch (err) {
       set({ loading: false, error: err instanceof Error ? err.message : 'No route found' })
     }

@@ -139,7 +139,7 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
             </span>
           </a>
         )}
-        <WhereTo here={null} />
+        <WhereTo />
         {asking ? (
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/50 p-4">
             <p className="text-sm font-semibold">Before your first ride</p>
