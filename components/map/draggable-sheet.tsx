@@ -81,7 +81,7 @@ export function DraggableSheet({
         </button>
         {header}
       </div>
-      <div className={cn('flex-1 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]', snap === 2 ? 'overflow-y-auto' : 'overflow-hidden')}>{children}</div>
+      <div className={cn('flex-1 px-5 pb-[calc(1.5rem+var(--sab))]', snap === 2 ? 'overflow-y-auto' : 'overflow-hidden')}>{children}</div>
     </motion.div>
   )
 }

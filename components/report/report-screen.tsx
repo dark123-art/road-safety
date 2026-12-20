@@ -15,6 +15,8 @@ import { downloadText, toCsv } from '@/lib/csv'
 import { formatDistance } from '@/lib/geo'
 import { buildFixList } from '@/lib/priority'
 import { hazardState } from '@/lib/risk'
+import { useSpeedEvents } from '@/lib/speed-log'
+import { speedStats } from '@/lib/speed-stats'
 
 const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -23,6 +25,10 @@ export function ReportScreen() {
   const { hazards, error, isLoading, mutate } = useHazards()
   const fixes = useMemo(() => buildFixList(hazards, audit.stretches, false), [hazards, audit.stretches])
   const top = fixes.slice(0, PRIORITY.topForReport)
+  const speedEvents = useSpeedEvents()
+  const realSpeed = speedEvents.filter((e) => e.source === 'phone')
+  const speedDemo = !realSpeed.length && speedEvents.length > 0
+  const speed = speedStats(speedDemo ? speedEvents : realSpeed)
 
   const stats = useMemo(() => {
     let confirmed = 0
@@ -92,6 +98,16 @@ export function ReportScreen() {
           </motion.div>
         ))}
       </section>
+
+      {speed.tooFast > 0 && (
+        <Card className="flex flex-col gap-2 p-5 print-avoid-break">
+          <h2 className="text-base font-semibold">{`Did warnings slow riders down?${speedDemo ? ' (demo rides)' : ''}`}</h2>
+          <p className="text-sm leading-relaxed">
+            {`Riders were too fast for the hazard ahead ${speed.tooFast} times when warned. ${speed.slowedInTime} of them (${speed.slowedPct}%) slowed to within 5 km/h of the safe speed by the hazard. Average speed went from ${speed.avgWarnedKmh} km/h at the warning to ${speed.avgAtHazardKmh} km/h at the hazard.`}
+          </p>
+          <p className="text-xs text-muted-foreground">Recorded on this phone. Safe speeds follow a simple rule per hazard type, not an engineering standard.</p>
+        </Card>
+      )}
 
       <Card className="flex flex-col gap-4 p-5 print-avoid-break">
         <div className="flex flex-wrap items-end justify-between gap-3">

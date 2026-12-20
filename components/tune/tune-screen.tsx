@@ -359,7 +359,7 @@ export function TuneScreen() {
               onChange={(v) => setDraft((p) => ({ ...cloneSettings(p), minSpeedKmh: v }))}
             />
           </Card>
-          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-2xl border bg-card/95 p-3 shadow-float backdrop-blur-lg lg:static lg:order-first lg:shadow-card">
+          <div className="sticky bottom-[calc(4.75rem+var(--sab))] z-20 flex flex-col gap-2 rounded-2xl border bg-card/95 p-3 shadow-float backdrop-blur-lg lg:static lg:order-first lg:shadow-card">
             <p className="text-sm text-muted-foreground" role="status">
               {changed ? 'Not saved yet. The results show these slider values.' : detectorSettings.isDefault() ? 'Using the default settings.' : 'Using your saved settings.'}
             </p>

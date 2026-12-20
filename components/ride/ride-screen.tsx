@@ -22,6 +22,7 @@ import { DimOverlay } from './dim-overlay'
 import { HazardAheadBanner } from './hazard-ahead'
 import { JoltMeter } from './jolt-meter'
 import { RideControls } from './ride-controls'
+import { SpeedSafetyCard } from './speed-card'
 import { StatTile } from './stat-tile'
 import { StatusBanner } from './status-banner'
 
@@ -144,8 +145,15 @@ export function RideScreen() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <AnimatePresence>
         {ahead && (
-          <div className="sticky top-2 z-30">
-            <HazardAheadBanner key={ahead.hazard.id + String(ahead.replay)} hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} />
+          <div className="sticky top-[calc(4.5rem+var(--sat))] z-30">
+            <HazardAheadBanner
+              key={ahead.hazard.id + String(ahead.replay)}
+              hazard={ahead.hazard}
+              distanceM={ahead.distanceM}
+              replay={ahead.replay}
+              speak={ahead.replay}
+              speedKmh={ahead.replay ? null : ride.fix ? ride.speedKmh : null}
+            />
           </div>
         )}
       </AnimatePresence>
@@ -211,7 +219,7 @@ export function RideScreen() {
             {showLatest && <DetectionCard key={latest.id} detection={latest} onLabel={ride.labelDetection} />}
           </AnimatePresence>
 
-          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl border bg-card/95 p-2 pl-4 shadow-card backdrop-blur-lg lg:bottom-4">
+          <div className="sticky bottom-[calc(4.75rem+var(--sab))] z-20 flex items-center gap-3 rounded-2xl border bg-card/95 p-2 pl-4 shadow-card backdrop-blur-lg lg:bottom-4">
             <div className="flex min-w-0 flex-col">
               <span className="text-xs font-medium text-muted-foreground">Ride time</span>
               <span className="font-mono text-lg font-semibold tabular-nums" aria-live="off">
@@ -247,6 +255,8 @@ export function RideScreen() {
         running={ride.running}
       />
 
+      <SpeedSafetyCard />
+
       <DemoTools />
 
       <AnimatePresence>
@@ -259,7 +269,7 @@ export function RideScreen() {
       </AnimatePresence>
       {dimmed && ahead && (
         <motion.div className="fixed inset-x-3 top-3 z-[101]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <HazardAheadBanner hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} speak={false} />
+          <HazardAheadBanner hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} speedKmh={ahead.replay ? null : ride.fix ? ride.speedKmh : null} />
         </motion.div>
       )}
     </div>

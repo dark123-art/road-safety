@@ -1,17 +1,21 @@
 'use client'
 
-import { speakWarning } from '@/lib/sensors/native-source'
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { HazardBadge } from '@/components/rs/hazard-icon'
 import { HAZARD_META } from '@/lib/hazard-meta'
 import type { Hazard } from '@/lib/types'
+import { SPEED_TOLERANCE_KMH } from '@/lib/speed-stats'
+import { speakWarning } from '@/lib/voice'
 
 interface HazardAheadProps {
   hazard: Hazard
   distanceM: number
   replay?: boolean
+  /** Speak it here (only the replay demo: real rides are spoken by the ride itself, on any tab). */
   speak?: boolean
+  /** The rider's speed now; shown in red when above the safe speed. */
+  speedKmh?: number | null
 }
 
 function useSpokenWarning(hazard: Hazard, enabled: boolean) {
@@ -19,11 +23,12 @@ function useSpokenWarning(hazard: Hazard, enabled: boolean) {
   useEffect(() => {
     if (!enabled || spokenFor.current === hazard.id) return
     spokenFor.current = hazard.id
-    speakWarning(`${HAZARD_META[hazard.type].spoken} ahead. Slow to ${hazard.safeSpeedKmh}.`)
+    void speakWarning({ kind: hazard.type, distanceM: 300, safeKmh: hazard.safeSpeedKmh, speedKmh: 0, urgent: false })
   }, [hazard, enabled])
 }
 
-export function HazardAheadBanner({ hazard, distanceM, replay, speak = true }: HazardAheadProps) {
+export function HazardAheadBanner({ hazard, distanceM, replay, speak = false, speedKmh }: HazardAheadProps) {
+  const tooFast = speedKmh != null && speedKmh > hazard.safeSpeedKmh + SPEED_TOLERANCE_KMH
   useSpokenWarning(hazard, speak)
   const meta = HAZARD_META[hazard.type]
   const d = Math.max(0, Math.round(distanceM / 10) * 10)
@@ -47,6 +52,9 @@ export function HazardAheadBanner({ hazard, distanceM, replay, speak = true }: H
           {d}
           <span className="ml-1 text-2xl">m</span>
         </span>
+        {tooFast && (
+          <span className="mt-1.5 self-start rounded-md bg-danger px-2 py-0.5 text-sm font-bold text-on-signal">{`You: ${Math.round(speedKmh as number)} km/h. Slow down`}</span>
+        )}
       </div>
       <div className="flex shrink-0 flex-col items-center rounded-xl bg-primary-foreground px-3 py-2 text-primary">
         <span className="text-xs font-bold uppercase">Slow to</span>

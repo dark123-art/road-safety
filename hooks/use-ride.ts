@@ -13,6 +13,9 @@ import type { DetectionSource, StoredDetection } from '@/lib/detections/types'
 import { haversineM } from '@/lib/geo'
 import { isNight } from '@/lib/hazard-meta'
 import { getRiderId } from '@/lib/rider-id'
+import { speedLog } from '@/lib/speed-log'
+import { SPEED_TOLERANCE_KMH } from '@/lib/speed-stats'
+import { speakWarning } from '@/lib/voice'
 import { SAMPLE_ROAD } from '@/lib/sample-road'
 import { createDeviceSensorSource, deviceSensorsAvailable } from '@/lib/sensors/device-source'
 import { createMockSensorSource } from '@/lib/sensors/mock-source'
@@ -128,6 +131,10 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
   const prevDistRef = useRef(new Map<string, number>())
   const passedRef = useRef(new Set<string>())
   const lastWarnedRef = useRef<Hazard | null>(null)
+  /** Hazards warned about on this approach: what was said, and the slowest speed near the hazard. */
+  const warnedRef = useRef(
+    new Map<string, { level: 1 | 2; warnedAtKmh: number; minNearKmh: number; urgent: boolean; type: Hazard['type']; safe: number }>(),
+  )
   const levelTickRef = useRef(0)
   // The newest GPS fix and ride status, kept outside React state so a burst of readings (the Android app
   // catching up after the screen was off) is matched to the right position and time, not a stale one.
@@ -286,6 +293,7 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
     setRawCount(0)
     prevDistRef.current.clear()
     passedRef.current.clear()
+    warnedRef.current.clear()
     setFix(null)
     fixRef.current = null
     setPerm({ motion: 'granted', location: 'granted' })
@@ -416,11 +424,27 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
       if (d > WARNING.lookAheadM + 100) {
         prevDistRef.current.delete(h.id)
         passedRef.current.delete(h.id)
+        warnedRef.current.delete(h.id)
         continue
       }
       prevDistRef.current.set(h.id, d)
+      const warned = warnedRef.current.get(h.id)
+      if (warned && d <= 30) warned.minNearKmh = Math.min(warned.minNearKmh, fix.speedKmh)
       if (prev !== undefined && prev <= CROWD.passRadiusM && d > prev && !passedRef.current.has(h.id)) {
         passedRef.current.add(h.id)
+        // Did the rider slow down for it? Kept on this phone for the Speed safety card and the report.
+        if (warned && !L.testMode) {
+          speedLog.add({
+            at: fix.t,
+            hazardType: warned.type,
+            safeKmh: warned.safe,
+            warnedAtKmh: Math.round(warned.warnedAtKmh),
+            atHazardKmh: Math.round(Number.isFinite(warned.minNearKmh) ? warned.minNearKmh : fix.speedKmh),
+            urgent: warned.urgent,
+            source: L.sensorMode === 'demo' ? 'demo' : 'phone',
+          })
+          warnedRef.current.delete(h.id)
+        }
         if (!L.testMode && L.sensorMode === 'phone') {
           L.onPass({
             hazardId: h.id,
@@ -435,7 +459,27 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
         best = { hazard: h, distanceM: d, replay: false }
       }
     }
-    if (best) lastWarnedRef.current = best.hazard
+    if (best) {
+      lastWarnedRef.current = best.hazard
+      // Speak: once on approach (firmly if too fast), and again within 100 m if still too fast.
+      const h = best.hazard
+      const v = fix.speedKmh
+      const fast = v > h.safeSpeedKmh + SPEED_TOLERANCE_KMH
+      const w = warnedRef.current.get(h.id)
+      const say = (urgent: boolean) => {
+        void speakWarning({ kind: h.type, distanceM: best!.distanceM, safeKmh: h.safeSpeedKmh, speedKmh: v, urgent })
+        if (urgent && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.([250, 120, 250])
+        if (urgent && L.sensorMode === 'demo' && Math.random() < 0.85) sourceRef.current?.slowTo?.(h.safeSpeedKmh, 25)
+      }
+      if (!w) {
+        warnedRef.current.set(h.id, { level: 1, warnedAtKmh: v, minNearKmh: Infinity, urgent: fast, type: h.type, safe: h.safeSpeedKmh })
+        say(fast)
+      } else if (w.level === 1 && fast && best.distanceM <= 100) {
+        w.level = 2
+        w.urgent = true
+        say(true)
+      }
+    }
     setAhead(best)
   }, [fix, running])
 

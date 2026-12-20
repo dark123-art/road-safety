@@ -143,7 +143,7 @@ export function MapScreen() {
   )
 
   return (
-    <div data-no-stagger className="relative -mx-4 -mb-28 -mt-4 h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] overflow-hidden md:-mx-6 md:-mt-6 lg:-mx-10 lg:-mb-10 lg:-mt-8 lg:h-[calc(100dvh-4rem)]">
+    <div data-no-stagger className="relative -mx-4 -mb-28 -mt-4 h-[calc(100dvh-8rem-var(--sat)-var(--sab))] overflow-hidden md:-mx-6 md:-mt-6 lg:-mx-10 lg:-mb-10 lg:-mt-8 lg:h-[calc(100dvh-4rem)]">
       <h1 className="sr-only">Road map</h1>
       <LazyRoadMap
         steps={audit.steps}

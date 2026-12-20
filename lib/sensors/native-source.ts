@@ -8,7 +8,9 @@ interface RoadSenseSensorsPlugin {
   start(): Promise<{ running: boolean }>
   stop(): Promise<void>
   status(): Promise<{ running: boolean }>
-  speak(opts: { text: string }): Promise<{ spoken: boolean }>
+  speak(opts: { text: string; lang?: string }): Promise<{ spoken: boolean }>
+  /** Added in app 1.0.6: older apps reject this call, which counts as "not available". */
+  languageAvailable(opts: { lang: string }): Promise<{ available: boolean }>
   openBatterySettings(): Promise<void>
   addListener(event: 'motion', fn: (d: { t: number[]; mag: number[]; gyro: number[] }) => void): Promise<PluginListenerHandle>
   addListener(
@@ -92,14 +94,23 @@ export function createNativeSensorSource(): SensorSource {
   }
 }
 
-/** Speak a warning: Android's own voice in the app, the browser's voice on the website. */
-export function speakWarning(text: string) {
+/** Speak text: Android's own voice in the app, the browser's voice on the website. `lang` is a BCP-47 tag like ta-IN. */
+export function speakText(text: string, lang = 'en-IN') {
   if (isNativeApp()) {
-    void RoadSenseSensors.speak({ text }).catch(() => {})
+    void RoadSenseSensors.speak({ text, lang }).catch(() => {})
     return
   }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
   const u = new SpeechSynthesisUtterance(text)
+  u.lang = lang
+  const voice = window.speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()))
+  if (voice) {
+    try {
+      u.voice = voice
+    } catch {
+      // Keep u.lang: the browser picks a matching voice itself.
+    }
+  }
   u.rate = 1.05
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(u)
