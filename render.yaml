@@ -1,0 +1,16 @@
+# Render blueprint: New > Blueprint > pick this repo. Render then asks for the two Supabase values.
+services:
+  - type: web
+    name: roadsense
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /ride
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
