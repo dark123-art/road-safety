@@ -1,0 +1,217 @@
+'use client'
+
+import { Backpack, BatteryLow, Bike, Hand, Play, Square, Target } from 'lucide-react'
+import Image from 'next/image'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { useApp } from '@/components/providers/app-provider'
+import { useRideContext } from '@/components/providers/ride-provider'
+import { Chip, GpsChip } from '@/components/rs/chips'
+import { Segmented } from '@/components/rs/segmented'
+import { Card, btn } from '@/components/rs/states'
+import { HAZARD_META } from '@/lib/hazard-meta'
+import type { PhonePosition } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { DemoTools } from './demo-tools'
+import { DetectionCard, DetectionHistory } from './detection-card'
+import { DimOverlay } from './dim-overlay'
+import { HazardAheadBanner } from './hazard-ahead'
+import { JoltMeter } from './jolt-meter'
+import { RideControls } from './ride-controls'
+import { StatTile } from './stat-tile'
+import { StatusBanner } from './status-banner'
+
+function formatElapsed(ms: number) {
+  const s = Math.floor(ms / 1000)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`
+}
+
+const HOW_TO = [
+  { title: 'Place the phone', body: 'Handlebar mount works best. Pocket or bag is fine.' },
+  { title: 'Tap Start and ride', body: 'Detection starts above 10 km/h with good GPS.' },
+  { title: 'Mark Real or False', body: 'One tap after a stop helps the next rider.' },
+]
+
+function StartCard({ onStart, phonePosition, onPhonePosition }: {
+  onStart: () => void
+  phonePosition: PhonePosition
+  onPhonePosition: (p: PhonePosition) => void
+}) {
+  return (
+    <Card className="overflow-hidden">
+      <div className="relative aspect-[16/8] w-full bg-muted">
+        <Image src="/images/ride-empty.png" alt="" fill priority sizes="(min-width: 768px) 640px, 100vw" className="object-cover" />
+      </div>
+      <div className="flex flex-col gap-5 p-5">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-balance text-xl font-semibold tracking-tight">Your phone feels the road for you</h2>
+          <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+            Mount the phone and ride. Every pothole, speed breaker and rough patch you hit is reported. When 3 riders feel the same spot, everyone gets warned.
+          </p>
+        </div>
+        <ol className="grid gap-2 sm:grid-cols-3" aria-label="How to ride">
+          {HOW_TO.map((step, i) => (
+            <li key={step.title} className="flex items-start gap-3 rounded-xl bg-muted/60 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tabular-nums text-primary-foreground">
+                {i + 1}
+              </span>
+              <span className="flex flex-col">
+                <span className="text-sm font-semibold">{step.title}</span>
+                <span className="text-sm leading-relaxed text-muted-foreground">{step.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <Segmented<PhonePosition>
+          label="Phone position"
+          value={phonePosition}
+          onChange={onPhonePosition}
+          size="lg"
+          options={[
+            { value: 'handlebar', label: 'Handlebar', icon: Bike },
+            { value: 'pocket', label: 'Pocket', icon: Hand },
+            { value: 'bag', label: 'Bag', icon: Backpack },
+          ]}
+        />
+        <button type="button" onClick={onStart} className={cn(btn.primary, 'h-16 w-full text-lg')}>
+          <Play className="size-6" fill="currentColor" aria-hidden="true" />
+          Start ride
+        </button>
+      </div>
+    </Card>
+  )
+}
+
+export function RideScreen() {
+  const ride = useRideContext()
+  const { batteryLow } = useApp()
+  const [dimmed, setDimmed] = useState(false)
+
+  useEffect(() => {
+    if (!ride.running) setDimmed(false)
+  }, [ride.running])
+
+  const [latest, ...earlier] = ride.detections
+  const showLatest = latest && Date.now() - latest.at < 60000
+  const history = showLatest ? earlier : ride.detections
+  const detectingActive = ride.status.kind === 'detecting' || ride.status.kind === 'test'
+  const ahead = ride.hazardAhead
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <AnimatePresence>
+        {ahead && (
+          <div className="sticky top-2 z-30">
+            <HazardAheadBanner key={ahead.hazard.id + String(ahead.replay)} hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} />
+          </div>
+        )}
+      </AnimatePresence>
+
+      {batteryLow && (
+        <div role="status" className="flex items-center gap-3 rounded-2xl border border-caution/35 bg-caution/12 px-4 py-3 text-sm">
+          <BatteryLow className="size-5 shrink-0 text-caution" aria-hidden="true" />
+          <span>
+            <span className="font-semibold">Battery saver on.</span> Location updates less often to save power.
+          </span>
+        </div>
+      )}
+
+      {!ride.running ? (
+        <StartCard onStart={ride.start} phonePosition={ride.phonePosition} onPhonePosition={ride.setPhonePosition} />
+      ) : (
+        <>
+          <StatusBanner status={ride.status} />
+
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <StatTile
+              hero
+              label="Speed"
+              value={ride.fix ? Math.round(ride.speedKmh) : null}
+              unit="km/h"
+              chip={<Chip>{{ handlebar: 'Handlebar', pocket: 'Pocket', bag: 'Bag' }[ride.phonePosition]}</Chip>}
+              className="col-span-3"
+            />
+            <StatTile label="Hazards" value={ride.feltCount} pulseKey={ride.feltCount} hint="Felt this ride" />
+            <StatTile
+              label="GPS"
+              value={ride.gpsAccuracyM === null ? null : Math.round(ride.gpsAccuracyM)}
+              prefix="±"
+              unit="m"
+              chip={<GpsChip accuracyM={ride.gpsAccuracyM} />}
+            />
+            <StatTile
+              label="Precision"
+              value={ride.precisionPct}
+              unit="%"
+              hint="Mark Real/False"
+              chip={
+                ride.labelledCount ? (
+                  <Chip icon={Target} tone={(ride.precisionPct ?? 0) >= 70 ? 'safe' : 'caution'}>{`${ride.labelledCount} marked`}</Chip>
+                ) : undefined
+              }
+            />
+          </div>
+
+          <JoltMeter level={ride.level} threshold={ride.threshold} flashKey={ride.flashKey} active={detectingActive} />
+
+          <AnimatePresence mode="popLayout">
+            {showLatest && <DetectionCard key={latest.id} detection={latest} onLabel={ride.labelDetection} />}
+          </AnimatePresence>
+
+          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl border bg-card/95 p-2 pl-4 shadow-card backdrop-blur-lg lg:bottom-4">
+            <div className="flex min-w-0 flex-col">
+              <span className="text-xs font-medium text-muted-foreground">Ride time</span>
+              <span className="font-mono text-lg font-semibold tabular-nums" aria-live="off">
+                {formatElapsed(ride.elapsedMs)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={ride.stop}
+              className={cn(btn.secondary, 'ml-auto h-12 flex-1 border-danger/40 text-danger hover:bg-danger/8 sm:max-w-60')}
+            >
+              <Square className="size-4" fill="currentColor" aria-hidden="true" />
+              Stop ride
+            </button>
+          </div>
+
+          <DetectionHistory detections={history} onLabel={ride.labelDetection} />
+        </>
+      )}
+
+      <RideControls
+        testMode={ride.testMode}
+        onTestMode={ride.setTestMode}
+        sensitivity={ride.sensitivity}
+        onSensitivity={ride.setSensitivity}
+        recordRaw={ride.recordRaw}
+        onRecordRaw={ride.setRecordRaw}
+        rawCount={ride.rawCount}
+        onDim={() => setDimmed(true)}
+        onDownload={ride.downloadCsv}
+        onShake={ride.injectShake}
+        canDownload={ride.feltCount > 0 || ride.rawCount > 0}
+        running={ride.running}
+      />
+
+      <DemoTools />
+
+      <AnimatePresence>
+        {dimmed && (
+          <DimOverlay
+            onUnlock={() => setDimmed(false)}
+            hazardText={ahead ? `${HAZARD_META[ahead.hazard.type].label} in ${Math.round(ahead.distanceM)} m` : null}
+          />
+        )}
+      </AnimatePresence>
+      {dimmed && ahead && (
+        <motion.div className="fixed inset-x-3 top-3 z-[101]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <HazardAheadBanner hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} speak={false} />
+        </motion.div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,486 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f5f4f2;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #c94a0c;
+  --primary-foreground: #ffffff;
+  --primary-ink: #b3410a;
+  --secondary: #ebe8e4;
+  --secondary-foreground: #1c1917;
+  --muted: #ebe8e4;
+  --muted-foreground: #5c5650;
+  --accent: #fbe7da;
+  --accent-foreground: #1c1917;
+  --destructive: #cf3a2c;
+  --destructive-foreground: #ffffff;
+  --safe: #13875a;
+  --caution: #8f6a00;
+  --danger: #cf3a2c;
+  --on-signal: #ffffff;
+  --rider: #0a96b8;
+  --border: rgba(11, 18, 34, 0.09);
+  --input: rgba(11, 18, 34, 0.14);
+  --ring: #c94a0c;
+  --radius: 1rem;
+  --shadow-card: 0 1px 1px rgba(11, 18, 34, 0.04), 0 4px 12px -2px rgba(11, 18, 34, 0.06),
+    0 16px 32px -8px rgba(31, 67, 214, 0.07);
+  --shadow-float: 0 2px 4px rgba(11, 18, 34, 0.06), 0 12px 32px -6px rgba(11, 18, 34, 0.18);
+}
+
+.dark {
+  --background: #100e0d;
+  --foreground: #f3efec;
+  --card: #1a1716;
+  --card-foreground: #f3efec;
+  --popover: #221e1c;
+  --popover-foreground: #f3efec;
+  --primary: #ff7a2e;
+  --primary-foreground: #1a0d05;
+  --primary-ink: #ffa36b;
+  --secondary: #26211f;
+  --secondary-foreground: #f3efec;
+  --muted: #26211f;
+  --muted-foreground: #a59d97;
+  --accent: #3a2518;
+  --accent-foreground: #f3efec;
+  --destructive: #f06b5b;
+  --destructive-foreground: #100e0d;
+  --safe: #3fcf91;
+  --caution: #f2c94c;
+  --danger: #f06b5b;
+  --on-signal: #100e0d;
+  --rider: #38d3f2;
+  --border: rgba(170, 190, 255, 0.09);
+  --input: rgba(170, 190, 255, 0.14);
+  --ring: #ff8a45;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -8px rgba(0, 0, 0, 0.65);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), 'Geist Fallback', system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), 'Geist Mono Fallback', ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-safe: var(--safe);
+  --color-caution: var(--caution);
+  --color-danger: var(--danger);
+  --color-on-signal: var(--on-signal);
+  --color-rider: var(--rider);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Range slider */
+.rs-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+.rs-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--primary) 0%,
+    var(--primary) var(--fill, 50%),
+    var(--muted) var(--fill, 50%),
+    var(--muted) 100%
+  );
+}
+.rs-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.rs-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.rs-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 3px solid var(--primary);
+  box-shadow: var(--shadow-float);
+}
+.rs-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 3px solid var(--primary);
+}
+
+/* Leaflet theming */
+.leaflet-container {
+  background: var(--muted);
+  font-family: inherit;
+  }
+
+.rs-tiles {
+  filter: saturate(0.25) hue-rotate(-8deg) contrast(0.94) brightness(1.04);
+}
+.dark .rs-tiles {
+  filter: invert(1) hue-rotate(195deg) saturate(0.45) brightness(0.78) contrast(0.92);
+}
+.leaflet-control-attribution {
+  background: color-mix(in oklab, var(--card) 80%, transparent) !important;
+  color: var(--muted-foreground) !important;
+  font-size: 10px;
+}
+.leaflet-control-attribution a {
+  color: var(--muted-foreground) !important;
+}
+.leaflet-bar a {
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+.rs-road {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rs-road--safe {
+  stroke: var(--safe);
+}
+.rs-road--caution {
+  stroke: var(--caution);
+}
+.rs-road--danger {
+  stroke: var(--danger);
+}
+.rs-road--casing {
+  stroke: var(--background);
+}
+
+.rs-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border: 2px solid var(--background);
+  box-shadow: var(--shadow-float);
+  position: relative;
+}
+.rs-pin--pending {
+  background: var(--card);
+  color: var(--foreground);
+  border: 2px dashed var(--primary);
+}
+.rs-pin--fixed {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  border: 2px solid var(--safe);
+}
+.rs-pin--selected {
+  outline: 3px solid var(--foreground);
+  outline-offset: 2px;
+}
+.rs-pin__tick {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--safe);
+  color: var(--on-signal);
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+}
+.rs-stretch-label {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--on-signal);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+  border: 2px solid var(--background);
+}
+.rs-road--selected {
+  stroke: var(--foreground);
+  stroke-opacity: 0.35;
+}
+.rs-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+.rs-pin {
+  width: 32px;
+  height: 32px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: rs-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.rs-pin-wrap:hover .rs-pin,
+.rs-pin-wrap:focus-visible .rs-pin {
+  transform: scale(1.12);
+}
+.rs-pin--selected {
+  transform: scale(1.18);
+}
+.rs-stretch-label--selected {
+  outline: 3px solid var(--foreground);
+  outline-offset: 1px;
+}
+.rs-pin-wrap:focus-visible {
+  outline: none;
+}
+.rs-pin-wrap:focus-visible .rs-pin,
+.rs-pin-wrap:focus-visible .rs-stretch-label {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+@keyframes rs-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.rs-road {
+  animation: rs-road-in 1.2s ease-out both;
+}
+@keyframes rs-road-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-pin,
+  .rs-road {
+    animation: none;
+  }
+}
+.rs-rider {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--rider);
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--rider) 60%, transparent);
+  animation: rs-pulse 1.8s ease-out infinite;
+}
+/* `backwards` fill only: once finished, the animation must not override motion's inline opacity/transform. */
+@keyframes rs-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+.rs-stagger > :not([data-no-stagger]) > * {
+  animation: rs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.rs-stagger > :not([data-no-stagger]) > :nth-child(2) { animation-delay: 60ms; }
+.rs-stagger > :not([data-no-stagger]) > :nth-child(3) { animation-delay: 120ms; }
+.rs-stagger > :not([data-no-stagger]) > :nth-child(4) { animation-delay: 180ms; }
+.rs-stagger > :not([data-no-stagger]) > :nth-child(5) { animation-delay: 240ms; }
+.rs-stagger > :not([data-no-stagger]) > :nth-child(n + 6) { animation-delay: 300ms; }
+@media (prefers-reduced-motion: reduce) {
+  .rs-stagger > :not([data-no-stagger]) > * {
+    animation: none;
+  }
+}
+
+/* Splash: the logo's road comes alive, then the overlay lifts away */
+html[data-splash-seen] .rs-splash {
+  display: none;
+}
+.rs-splash {
+  animation: rs-splash-out 0.55s cubic-bezier(0.7, 0, 0.84, 0) 1.65s forwards;
+}
+.rs-splash-tile {
+  animation: rs-splash-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.rs-splash-edge {
+  transform-origin: top;
+  animation: rs-splash-edge 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
+}
+.rs-splash-lane {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--primary-foreground) 0 10px,
+    transparent 10px 20px
+  );
+  animation:
+    rs-road-in 0.3s ease-out 0.4s backwards,
+    rs-splash-scroll 0.35s linear 0.4s infinite;
+}
+.rs-splash-word {
+  animation: rs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.35s backwards;
+}
+.rs-splash-tagline {
+  animation: rs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
+}
+.rs-splash-track {
+  animation: rs-road-in 0.3s ease-out 0.55s backwards;
+}
+.rs-splash-fill {
+  transform-origin: left;
+  animation: rs-splash-fill 1s cubic-bezier(0.65, 0, 0.35, 1) 0.6s backwards;
+}
+@keyframes rs-splash-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-8deg);
+  }
+}
+@keyframes rs-splash-edge {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes rs-splash-scroll {
+  to {
+    background-position: 0 20px;
+  }
+}
+@keyframes rs-splash-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes rs-splash-out {
+  to {
+    opacity: 0;
+    transform: translateY(-3%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-splash-tile,
+  .rs-splash-edge,
+  .rs-splash-lane,
+  .rs-splash-word,
+  .rs-splash-tagline,
+  .rs-splash-track,
+  .rs-splash-fill {
+    animation: none;
+  }
+  .rs-splash {
+    animation: rs-road-in 0.3s ease-out reverse 0.4s forwards;
+  }
+}
+
+@keyframes rs-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--rider) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px color-mix(in oklab, var(--rider) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-rider {
+    animation: none;
+  }
+}
+
+/* Print: the officer report on A4 */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #1c1917;
+    --card: #ffffff;
+    --card-foreground: #1c1917;
+    --muted: #efedea;
+    --muted-foreground: #4f4a45;
+    --border: rgba(11, 18, 34, 0.18);
+    --safe: #13875a;
+    --caution: #8f6a00;
+    --danger: #cf3a2c;
+    --on-signal: #ffffff;
+    --primary-ink: #b3410a;
+    --shadow-card: none;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+  .print-full {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}
