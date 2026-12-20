@@ -21,6 +21,7 @@ import { HAZARD_META, HAZARD_TYPES } from '@/lib/hazard-meta'
 import type { HazardType, PhonePosition } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { SignalChart } from './signal-chart'
+import { TapCheck } from './tap-check'
 
 const DetectionsMap = dynamic(() => import('./detections-map').then((m) => m.DetectionsMap), {
   ssr: false,
@@ -302,6 +303,8 @@ export function DetectionsScreen() {
           </div>
         ))}
       </div>
+
+      <TapCheck items={st.items} />
 
       <Card className="flex flex-col gap-4 p-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
