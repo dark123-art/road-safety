@@ -14,6 +14,12 @@ const key = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
 
 export const authEnabled = () => Boolean(url() && key())
 
+/**
+ * With REQUIRE_SIGN_IN=1, only signed-in riders' reports confirm hazards (one person, one rider).
+ * Off by default: anyone's rides count, and signing in links a rider's phones into one rider.
+ */
+export const signInRequired = () => authEnabled() && process.env.REQUIRE_SIGN_IN === '1'
+
 const cache = new Map<string, { user: AuthUser | null; until: number }>()
 
 /** The signed-in rider making this request, or null. Checked with Supabase, cached for 2 minutes. */

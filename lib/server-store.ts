@@ -1,5 +1,5 @@
 import { applyReport } from './hazard-store'
-import { authEnabled } from './auth-server'
+import { authEnabled, signInRequired } from './auth-server'
 import { getDetectionDb } from './detections/server-db'
 import { isNight } from './hazard-meta'
 import { SEED_HAZARDS } from './mock-data'
@@ -38,8 +38,8 @@ export function getStoreReady(): Promise<Store> {
         if (!page.length) break
         for (const d of page.sort((a, b) => a.at - b.at)) {
           if (d.source !== 'phone' || d.label === 'false' || d.lat === null || d.lon === null) continue
-          // With sign-in set up, only signed-in riders' detections build the map (one person, one rider).
-          if (authEnabled() && !d.userId) continue
+          // With REQUIRE_SIGN_IN=1, only signed-in riders' detections build the map (one person, one rider).
+          if (signInRequired() && !d.userId) continue
           const r = applyReport(store.hazards, {
             lat: d.lat,
             lon: d.lon,

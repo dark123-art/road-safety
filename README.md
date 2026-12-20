@@ -74,7 +74,7 @@ Free Render services sleep after 15 minutes without visitors; the first visit af
 
 The public site shows **real reports only**. Made-up demo hazards appear only on a phone that picks *Demo ride*, and demo reports never reach the server.
 
-**Sign-in (email code, no password).** It turns on by itself when Supabase is set. Anyone can ride and save detections, but only signed-in riders' reports confirm hazards. That way one person always counts as one rider, even with several phones. Set it up once in Supabase:
+**Sign-in (email code, no password).** It turns on by itself when Supabase is set, and it is optional: everyone's rides count, and signing in links a rider's phones into one rider. Set `REQUIRE_SIGN_IN=1` to count only signed-in riders (one person, one rider, harder to game). Set it up once in Supabase:
 
 1. **Authentication > Sign In / Providers > Email**: on. Turn **Confirm email** on.
 2. **Authentication > Emails > Templates > Magic Link**: put the code in the email, for example `Your RoadSense code is {{ .Token }}`. Do the same in **Confirm signup**. Without `{{ .Token }}` riders get a link instead of a code.

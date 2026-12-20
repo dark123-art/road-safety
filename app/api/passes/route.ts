@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { accountRiderId, authEnabled, userFrom } from '@/lib/auth-server'
+import { accountRiderId, authEnabled, userFrom, signInRequired } from '@/lib/auth-server'
 import { applyPass } from '@/lib/hazard-store'
 import { clientIp, limited } from '@/lib/rate-limit'
 import { getStoreReady } from '@/lib/server-store'
@@ -34,9 +34,9 @@ export async function POST(request: Request) {
   let officer = false
   if (authEnabled()) {
     const user = await userFrom(request)
-    if (!user) return NextResponse.json({ counted: false, reason: 'sign-in' }, { status: 202 })
-    pass.riderId = accountRiderId(user)
-    officer = Boolean(user.email && officers().includes(user.email.toLowerCase()))
+    if (!user && signInRequired()) return NextResponse.json({ counted: false, reason: 'sign-in' }, { status: 202 })
+    if (user) pass.riderId = accountRiderId(user)
+    officer = Boolean(user?.email && officers().includes(user.email.toLowerCase()))
   }
   // Only a listed road officer can mark a hazard repaired in one step; everyone else counts as a pass.
   if (!officer) pass.officerRepair = false

@@ -167,7 +167,7 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
         )}
         {authOn && !session && sensorMode !== 'demo' && (
           <p className="text-center text-xs leading-relaxed text-muted-foreground">
-            Riding without signing in saves your detections, but only signed-in riders confirm hazards.{' '}
+            Optional: sign in to keep your rides together on any phone.{' '}
             <button type="button" onClick={() => accountSheet.open()} className="font-medium text-primary-ink underline">
               Sign in
             </button>

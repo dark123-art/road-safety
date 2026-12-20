@@ -82,7 +82,7 @@ export function AccountSheet() {
     setError(null)
     try {
       await auth.verify(email.trim(), code)
-      toast.success('Signed in', { description: 'Your reports now help confirm hazards for everyone.' })
+      toast.success('Signed in', { description: 'Your rides are now linked to your account.' })
       setStep('email')
       accountSheet.close()
     } catch (err) {
@@ -97,7 +97,7 @@ export function AccountSheet() {
       open={open}
       onOpenChange={(o) => (o ? accountSheet.open() : accountSheet.close())}
       title={session ? 'Your account' : 'Sign in'}
-      description={session ? undefined : 'Only signed-in riders’ reports confirm hazards, so one person always counts as one rider.'}
+      description={session ? undefined : 'Optional. Sign in to keep your rides and reports together on any phone, and to delete them all in one tap.'}
     >
       <div className="flex flex-col gap-4 pt-2">
         {session ? (
@@ -105,7 +105,7 @@ export function AccountSheet() {
             <p className="flex items-center gap-2 rounded-xl bg-muted p-3 text-sm">
               <ShieldCheck className="size-5 shrink-0 text-safe" aria-hidden="true" />
               <span>
-                Signed in as <b>{session.email}</b>. Your reports count towards confirming hazards.
+                Signed in as <b>{session.email}</b>. Your rides are linked to this account on any phone.
               </span>
             </p>
             <Link href="/privacy" onClick={() => accountSheet.close()} className={btn.secondary}>
