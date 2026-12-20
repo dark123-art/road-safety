@@ -4,13 +4,14 @@ import type L from 'leaflet'
 import { Layers, LocateFixed, Minus, Plus, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useApp } from '@/components/providers/app-provider'
 import { useRideContext } from '@/components/providers/ride-provider'
 import { ErrorState } from '@/components/rs/states'
 import { useHazards } from '@/hooks/use-hazards'
+import { location, useLocation } from '@/hooks/use-location'
 import { hazardState } from '@/lib/risk'
-import { SAMPLE_ROAD } from '@/lib/sample-road'
 import { cn } from '@/lib/utils'
 import { DraggableSheet, type Snap } from './draggable-sheet'
 import { HazardDetails, StretchDetails } from './hazard-details'
@@ -26,7 +27,6 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'overtake', label: 'Overtake risk' },
 ]
 
-const STATIC_RIDER = SAMPLE_ROAD[Math.floor(SAMPLE_ROAD.length * 0.08)]
 
 export function MapScreen() {
   const params = useSearchParams()
@@ -41,7 +41,37 @@ export function MapScreen() {
   const [legend, setLegend] = useState(false)
   const [map, setMap] = useState<L.Map | null>(null)
 
-  const rider = ride.running && ride.fix ? { lat: ride.fix.lat, lon: ride.fix.lon } : { lat: STATIC_RIDER.lat, lon: STATIC_RIDER.lon }
+  const loc = useLocation()
+  // You are here: the ride's GPS while riding, otherwise the phone's own position. Never a made-up spot.
+  const rider = ride.running && ride.fix ? { lat: ride.fix.lat, lon: ride.fix.lon } : loc.here ? { lat: loc.here.lat, lon: loc.here.lon } : null
+  const wantCentre = useRef(false)
+  // A link to a hazard or stretch (from the Fix list) wins over flying to the rider.
+  const centredOnce = useRef(Boolean(params.get('hazard') || params.get('stretch')))
+  useEffect(() => {
+    if (!rider) return
+    // Fly to the rider when they asked (locate button), and once when the position first arrives.
+    if (wantCentre.current || !centredOnce.current) {
+      wantCentre.current = false
+      centredOnce.current = true
+      setFocus({ kind: 'point', lat: rider.lat, lon: rider.lon, zoom: 16 })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rider?.lat, rider?.lon])
+  useEffect(() => {
+    if (loc.status === 'denied' && wantCentre.current) {
+      wantCentre.current = false
+      toast.error('Location is blocked for this site', { description: 'Allow it in the browser’s site settings, then tap the locate button again.' })
+    }
+  }, [loc.status])
+  const centreOnMe = () => {
+    if (rider) {
+      setFocus({ kind: 'point', lat: rider.lat, lon: rider.lon, zoom: 16 })
+      return
+    }
+    wantCentre.current = true
+    location.request()
+    toast('Finding your location…')
+  }
 
   const visible = useMemo(() => {
     if (filter === 'all') return hazards
@@ -156,7 +186,7 @@ export function MapScreen() {
           <MapButton label="Legend" pressed={legend} onClick={() => setLegend((l) => !l)}>
             <Layers className="size-5" aria-hidden="true" />
           </MapButton>
-          <MapButton label="Centre on rider" onClick={() => setFocus({ kind: 'point', lat: rider.lat, lon: rider.lon, zoom: 16 })}>
+          <MapButton label="Show my location" onClick={centreOnMe}>
             <LocateFixed className="size-5" aria-hidden="true" />
           </MapButton>
           <MapButton label="Zoom in" onClick={() => map?.zoomIn()} className="hidden md:flex">

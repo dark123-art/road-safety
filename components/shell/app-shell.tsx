@@ -59,7 +59,7 @@ function Sidebar() {
         })}
       </nav>
       <div className="mt-auto flex flex-col gap-3 px-2">
-        <p className="text-xs leading-relaxed text-muted-foreground">Demo data for Chennai. Reports are anonymous.</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">The sample road and demo hazards are in Chennai. Your rides use your real location. Reports are anonymous.</p>
       </div>
     </aside>
   )
@@ -109,7 +109,7 @@ function TopBar() {
       <Link href="/ride" className="lg:hidden" aria-label="RoadSense home">
         <Logo />
       </Link>
-      <span className="hidden text-sm text-muted-foreground lg:block">Chennai · ECR and OMR loop</span>
+      <span className="hidden text-sm text-muted-foreground lg:block">Road safety for two-wheeler riders</span>
       <div className="flex items-center gap-1">
         <InstallAppButton className="mr-1" />
         <ConnectionStatus />

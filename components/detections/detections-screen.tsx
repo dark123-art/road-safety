@@ -1,11 +1,12 @@
 'use client'
 
-import { Check, CloudOff, CloudUpload, Download, ExternalLink, History, RefreshCw, SlidersHorizontal, X } from 'lucide-react'
+import { Check, CloudOff, CloudUpload, Download, ExternalLink, History, LocateFixed, RefreshCw, SlidersHorizontal, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useDetections } from '@/components/providers/detections-sync'
+import { location, useLocation } from '@/hooks/use-location'
 import { Chip } from '@/components/rs/chips'
 import { HazardBadge } from '@/components/rs/hazard-icon'
 import { Segmented } from '@/components/rs/segmented'
@@ -157,6 +158,24 @@ export function DetectionsScreen() {
   const [shown, setShown] = useState(PAGE)
   const [fitKey, setFitKey] = useState(0)
   const fittedOnce = useRef(false)
+  const loc = useLocation()
+  const [centre, setCentre] = useState<{ lat: number; lon: number; key: number } | null>(null)
+  const wantCentre = useRef(false)
+  useEffect(() => {
+    if (wantCentre.current && loc.here) {
+      wantCentre.current = false
+      setCentre({ lat: loc.here.lat, lon: loc.here.lon, key: Date.now() })
+    }
+    if (wantCentre.current && loc.status === 'denied') {
+      wantCentre.current = false
+      toast.error('Location is blocked for this site', { description: 'Allow it in the browser’s site settings, then try again.' })
+    }
+  }, [loc.here, loc.status])
+  const centreOnMe = () => {
+    wantCentre.current = true
+    if (loc.here) setCentre({ lat: loc.here.lat, lon: loc.here.lon, key: Date.now() })
+    else location.request()
+  }
 
   const filtered = useMemo(() => {
     const from = since(period)
@@ -371,7 +390,22 @@ export function DetectionsScreen() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
           <div className="relative h-[55vh] min-h-80 overflow-hidden rounded-2xl border shadow-card lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]">
-            <DetectionsMap detections={filtered} selectedId={selectedId} onSelect={setSelectedId} fitKey={fitKey} />
+            <DetectionsMap
+              detections={filtered}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              fitKey={fitKey}
+              me={loc.here ? { lat: loc.here.lat, lon: loc.here.lon } : null}
+              centre={centre}
+            />
+            <button
+              type="button"
+              onClick={centreOnMe}
+              aria-label="Show my location"
+              className="absolute bottom-16 right-3 z-[500] flex size-11 items-center justify-center rounded-full border bg-card shadow-float transition-colors hover:bg-accent active:scale-95"
+            >
+              <LocateFixed className="size-5" aria-hidden="true" />
+            </button>
             <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex flex-wrap gap-x-3 gap-y-1 rounded-xl border bg-popover/95 px-3 py-2 text-xs shadow-float">
               {HAZARD_TYPES.map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
