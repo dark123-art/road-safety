@@ -47,3 +47,17 @@ test('real pocket ride: it holds on both the trip out and the trip back', () => 
     assert.ok(after.falseAlarms < before.falseAlarms * 0.75, `${part}: false alarms ${after.falseAlarms}, was ${before.falseAlarms}`)
   }
 })
+
+test('real pocket ride: hazard type from jolt width and strength beats the handlebar dip/rise rule', () => {
+  const kept = ride.detections
+    .map((d, i) => ({ i, at: d.at, r: replayClip(unpackClip(d.clip), 'pocket', d.sensitivity, d.speedKmh, DEFAULT_SETTINGS), d }))
+    .filter((x) => x.r.fired)
+    .map((x) => ({ id: String(x.i), at: x.at, type: x.r.type ?? 'bump' }))
+  const r = matchTaps(kept, ride.taps, TOL, estimateOffsetMs(kept, ride.taps))
+  const typed = r.hits.filter((h) => h.tap.kind !== 'rough_patch') // mild rough road is rarely called rough
+  const right = typed.filter((h) => h.detection.type === h.tap.kind).length
+  const breakers = r.hits.filter((h) => h.tap.kind === 'speed_breaker')
+  const breakersRight = breakers.filter((h) => h.detection.type === 'speed_breaker').length
+  assert.ok(right / typed.length >= 0.6, `potholes and speed breakers named right ${right}/${typed.length}`)
+  assert.ok(breakersRight / breakers.length >= 0.75, `speed breakers named right ${breakersRight}/${breakers.length}`)
+})

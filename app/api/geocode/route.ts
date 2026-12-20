@@ -53,21 +53,32 @@ async function photon(q: string, near: [number, number] | null): Promise<Place[]
   })
 }
 
-/** GET /api/geocode?q=<text>&near=<lat,lon>  Places matching the text, nearest area first. */
+const key = (p: Place) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
+
+/**
+ * GET /api/geocode?q=<text>&near=<lat,lon>[&quick=1]  Places matching the text, nearest area first.
+ * quick=1 (suggestions while typing) uses Photon only, which allows that. Otherwise both searches run
+ * and their results are merged: Photon finds misspelt and partial names, Nominatim exact addresses.
+ */
 export async function GET(request: Request) {
-  if (limited(`geocode:${clientIp(request)}`, 30, 60_000)) return NextResponse.json({ error: 'Too many searches, wait a minute' }, { status: 429 })
+  if (limited(`geocode:${clientIp(request)}`, 60, 60_000)) return NextResponse.json({ error: 'Too many searches, wait a minute' }, { status: 429 })
   const url = new URL(request.url)
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 120)
   if (q.length < 2) return NextResponse.json({ places: [] })
   const nearRaw = url.searchParams.get('near')?.split(',').map(Number)
   const near = nearRaw && nearRaw.length === 2 && nearRaw.every(Number.isFinite) ? (nearRaw as [number, number]) : null
-  for (const source of [nominatim, photon]) {
-    try {
-      const places = (await source(q, near)).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
-      if (places.length) return NextResponse.json({ places })
-    } catch {
-      // try the next search service
+  const quick = url.searchParams.get('quick') === '1'
+  const sources = quick ? [photon(q, near)] : [photon(q, near), nominatim(q, near)]
+  const results = await Promise.allSettled(sources)
+  const seen = new Set<string>()
+  const places: Place[] = []
+  for (const r of results) {
+    if (r.status !== 'fulfilled') continue
+    for (const p of r.value) {
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || seen.has(key(p))) continue
+      seen.add(key(p))
+      places.push(p)
     }
   }
-  return NextResponse.json({ places: [] })
+  return NextResponse.json({ places: places.slice(0, 8) })
 }

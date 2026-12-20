@@ -62,6 +62,10 @@ export interface ClassifySettings {
   roughWidth: number
   /** A rise-first jolt at least this wide (s) is a speed breaker, narrower is a bump. */
   breakerWidth: number
+  /** Pocket and bag: a jolt narrower than this (s)... */
+  bodyPotholeWidth: number
+  /** ...and at least this strong (m/s²) is a pothole; other short jolts are speed breakers. */
+  bodyPotholeJolt: number
 }
 
 export interface DetectorSettings {
@@ -86,7 +90,7 @@ export const DEFAULT_SETTINGS: DetectorSettings = {
   handlebar: { thr: 5, hp: 0.9, win: 0.7, pre: 0.15, refractory: 0.4 },
   pocket: { hp: 4, n: 2, zf: 4, zt: 0.3, ew: 0.04, thr: 2.2, pk: 3.2, abs: 1.1, win: 0.9, gyro: 9, refractory: 0.5, raw: RAW_POCKET },
   bag: { hp: 4, n: 2, zf: 4, zt: 0.3, ew: 0.04, thr: 2.4, pk: 3.2, abs: 1.2, win: 0.9, gyro: 9, refractory: 0.5, raw: RAW_BAG },
-  classify: { roughWidth: 0.45, breakerWidth: 0.12 },
+  classify: { roughWidth: 0.45, breakerWidth: 0.12, bodyPotholeWidth: 0.12, bodyPotholeJolt: 4 },
   sensitivity: { high: 0.7, normal: 1, low: 1.4 },
   minSpeedKmh: 10,
 }
@@ -160,6 +164,17 @@ function firstSwing(y: number[], share: number): number {
   const zm = Math.max(...y.map(Math.abs))
   const i0 = y.findIndex((q) => Math.abs(q) >= share * zm)
   return i0 < 0 ? 0 : Math.sign(y[i0])
+}
+
+/**
+ * Hazard type for a phone in a pocket or bag. The body hides which way the jolt went first, so the
+ * handlebar dip/rise rule is no better than a guess there (30% right on 189 tapped hazards, 20 Dec 2026).
+ * Potholes are short, sharp jolts and speed breakers longer, softer ones: this rule was right 52-64%
+ * on the ride it was not fitted to, with 99 of 108 speed breakers named correctly.
+ */
+export function bodyType(width: number, jolt: number, c: ClassifySettings): HazardKind {
+  if (width >= c.roughWidth) return 'rough_patch'
+  return width < c.bodyPotholeWidth && jolt >= c.bodyPotholeJolt ? 'pothole' : 'speed_breaker'
 }
 
 function refine(cl: { type: HazardKind; width: number }, dir: number, breakerWidth: number): HazardKind {
@@ -328,7 +343,7 @@ function bodyDetector(mount: 'pocket' | 'bag', s: DetectorSettings, k: number, c
           const cl = classify(win.a, t - win.t0, s.classify.roughWidth)
           const dir = firstSwing(win.y, c.zt)
           cb({
-            type: refine(cl, dir, s.classify.breakerWidth),
+            type: bodyType(cl.width, win.pk, s.classify),
             width: cl.width,
             dir,
             t: win.t0,

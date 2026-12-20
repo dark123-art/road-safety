@@ -1,12 +1,13 @@
 'use client'
 
-import { Flag, Loader2, MapPin, Navigation, Search, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Flag, Navigation, X } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { btn } from '@/components/rs/states'
 import { useHazards } from '@/hooks/use-hazards'
 import { HAZARD_META } from '@/lib/hazard-meta'
-import { currentPosition, fmtKm, fmtMin, nav, useNav, type Place } from '@/lib/nav'
+import { fmtKm, fmtMin, nav, useNav } from '@/lib/nav'
 import { onRoute, progress, type LatLon } from '@/lib/route-geo'
 import { cn } from '@/lib/utils'
 
@@ -18,39 +19,9 @@ export function useRouteHazards() {
 }
 
 /** "Where to?": search a place, plan a road route, and show how many hazards are on the way. */
-export function WhereTo({ here }: { here: LatLon | null }) {
-  const { route, loading, error } = useNav()
+export function WhereTo() {
+  const { route } = useNav()
   const onWay = useRouteHazards()
-  const [q, setQ] = useState('')
-  const [places, setPlaces] = useState<Place[] | null>(null)
-  const [searching, setSearching] = useState(false)
-  const [searchError, setSearchError] = useState<string | null>(null)
-
-  const search = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (q.trim().length < 2) return
-    setSearching(true)
-    setSearchError(null)
-    try {
-      const found = await nav.search(q.trim(), here)
-      setPlaces(found)
-      if (!found.length) setSearchError('No places found. Try adding the area or city.')
-    } catch (err) {
-      setSearchError(err instanceof Error ? err.message : 'Search failed')
-    } finally {
-      setSearching(false)
-    }
-  }
-
-  const pick = async (p: Place) => {
-    setPlaces(null)
-    try {
-      const from = here ?? (await currentPosition())
-      await nav.go(p, from)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not plan the route')
-    }
-  }
 
   if (route) {
     const confirmed = onWay.filter((x) => x.hazard.confirmed).length
@@ -76,48 +47,16 @@ export function WhereTo({ here }: { here: LatLon | null }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <form onSubmit={search} className="flex gap-2">
-        <label htmlFor="where-to" className="sr-only">
-          Where to?
-        </label>
-        <div className="relative flex-1">
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
-            id="where-to"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Where to? (optional)"
-            enterKeyHint="search"
-            className="h-12 w-full rounded-xl border bg-background pl-9 pr-3 text-base"
-          />
-        </div>
-        <button type="submit" disabled={searching || q.trim().length < 2} className={cn(btn.secondary, 'h-12 px-4')} aria-label="Search">
-          {searching ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <Search className="size-5" aria-hidden="true" />}
-        </button>
-      </form>
-      {(searchError || error) && <p className="text-sm text-danger">{searchError || error}</p>}
-      {loading && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Planning the route…
-        </p>
-      )}
-      {places && places.length > 0 && (
-        <ul className="flex flex-col overflow-hidden rounded-xl border">
-          {places.map((p, i) => (
-            <li key={`${p.lat},${p.lon},${i}`} className="border-b last:border-b-0">
-              <button type="button" onClick={() => void pick(p)} className="flex w-full items-start gap-3 px-3 py-3 text-left hover:bg-accent">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{p.name}</span>
-                  {p.detail && <span className="block truncate text-xs text-muted-foreground">{p.detail}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Link
+      href="/navigate"
+      className="flex h-14 items-center gap-3 rounded-2xl border bg-muted/40 px-4 text-left transition-colors hover:bg-accent"
+    >
+      <Navigation className="size-5 shrink-0 text-[#1A73E8]" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">Navigate</span>
+        <span className="block truncate text-xs text-muted-foreground">Where to? See hazards on each route first</span>
+      </span>
+    </Link>
   )
 }
 

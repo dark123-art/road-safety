@@ -3,11 +3,11 @@
 // - App code (/_next/static): cached on first use (file names change with every release).
 // - Map tiles you have already seen: kept for offline use (up to 600).
 // - /api: always the network. Detections made offline wait in the phone database and upload later.
-const VERSION = 'v5'
+const VERSION = 'v6'
 const PAGES = `rs-pages-${VERSION}`
 const STATIC = `rs-static-${VERSION}`
 const TILES = 'rs-tiles'
-const SHELL = ['/ride', '/map', '/detections', '/tune', '/overtake', '/fixes', '/report', '/mark', '/privacy', '/manifest.webmanifest', '/icons/icon-192.png']
+const SHELL = ['/ride', '/map', '/detections', '/tune', '/overtake', '/fixes', '/report', '/mark', '/privacy', '/navigate', '/replay', '/manifest.webmanifest', '/icons/icon-192.png']
 
 // Save every screen and the code it loads, so each one opens offline even if it was never visited.
 async function precache() {
