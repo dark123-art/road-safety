@@ -157,4 +157,17 @@ export const localDb = {
   },
 
   persistent: async () => (await open()) !== null,
+
+  /** Remove every detection, recorded ride and sync marker from this phone. */
+  async clearAll() {
+    memory.detections.clear()
+    memory.rides.clear()
+    const db = await open()
+    if (!db) return
+    const tx = db.transaction(['detections', 'rides', 'meta'], 'readwrite')
+    tx.objectStore('detections').clear()
+    tx.objectStore('rides').clear()
+    tx.objectStore('meta').clear()
+    await done(tx)
+  },
 }

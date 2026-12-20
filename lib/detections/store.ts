@@ -1,5 +1,6 @@
 'use client'
 
+import { auth } from '../auth'
 import { getRiderId } from '../rider-id'
 import { localDb } from './local-db'
 import type { LocalDetection, PackedClip, StoredDetection, StoredLabel } from './types'
@@ -57,7 +58,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 15000)
   try {
-    const res = await fetch(url, { ...init, signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...init?.headers } })
+    const authHeader = await auth.header()
+    const res = await fetch(url, { ...init, signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...authHeader, ...init?.headers } })
     const body = (await res.json().catch(() => ({}))) as T & { error?: string }
     if (!res.ok) throw new Error(body.error || `Server error ${res.status}`)
     return body
@@ -194,6 +196,13 @@ export const detectionsStore = {
     } catch {
       return null
     }
+  },
+
+  /** Forget every detection on this phone (after Delete my data). */
+  async resetLocal() {
+    await localDb.clearAll()
+    byId.clear()
+    emit({ lastSync: null, error: null })
   },
 
   /** Remove demo (simulated) detections from this phone. They were never uploaded. */

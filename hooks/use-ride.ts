@@ -12,6 +12,7 @@ import { detectionsStore } from '@/lib/detections/store'
 import type { DetectionSource, StoredDetection } from '@/lib/detections/types'
 import { haversineM } from '@/lib/geo'
 import { isNight } from '@/lib/hazard-meta'
+import { demoData } from '@/lib/demo-data'
 import { getRiderId } from '@/lib/rider-id'
 import { speedLog } from '@/lib/speed-log'
 import { SPEED_TOLERANCE_KMH } from '@/lib/speed-stats'
@@ -150,6 +151,9 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
     } catch {}
     setSensorModeState(saved === 'demo' || saved === 'phone' ? saved : isNativeApp() || deviceSensorsAvailable() ? 'phone' : 'demo')
   }, [])
+
+  // Demo hazards show (on this phone only) while Demo ride is chosen.
+  useEffect(() => demoData.setOn(sensorMode === 'demo'), [sensorMode])
 
   const status = deriveStatus(running, testMode, perm, fix, now || Date.now())
 

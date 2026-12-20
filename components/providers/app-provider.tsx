@@ -6,6 +6,8 @@ import { HAZARDS_KEY, useHazards } from '@/hooks/use-hazards'
 import { api, ApiError, setForcedOffline } from '@/lib/api'
 import { runAudit } from '@/lib/audit'
 import { BATTERY } from '@/lib/config'
+import { accountSheet } from '@/lib/auth'
+import { demoData } from '@/lib/demo-data'
 import { HAZARD_META } from '@/lib/hazard-meta'
 import { DEFAULT_ASSUMPTIONS } from '@/lib/overtake-model'
 import { outbox, type OutboxItem } from '@/lib/outbox'
@@ -46,6 +48,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [realBatteryLow, setRealBatteryLow] = useState(false)
   const { mutate } = useHazards()
   const flushing = useRef(false)
+  const notCountedShown = useRef(false)
 
   useEffect(() => {
     setForcedOffline(!online)
@@ -74,6 +77,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const sendReport = useCallback(
     async (r: HazardReport, opts?: { silent?: boolean }) => {
+      // Demo ride and demo tools: kept on this phone only, never sent to the public map.
+      if (r.riderId.startsWith('demo')) {
+        const h = demoData.report(r)
+        if (!opts?.silent)
+          toast.success(`${HAZARD_META[h.type].label} reported (demo)`, {
+            description: h.confirmed ? `Confirmed by ${h.riders} demo riders.` : `${h.riders} of ${h.ridersNeeded} demo riders so far.`,
+          })
+        return
+      }
       if (!online) {
         outbox.add({ kind: 'report', payload: r })
         if (!opts?.silent) toast('Saved on this phone', { description: 'It will send when you are back online.' })
@@ -82,8 +94,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const res = await api.postReport(r)
         await mutate()
+        const h = res.data
+        if (!h) {
+          // Stored, but only signed-in riders' reports confirm hazards. Say so once per session.
+          if (!notCountedShown.current) {
+            notCountedShown.current = true
+            toast('Felt and saved, but not counted', {
+              description: 'Sign in so your reports help confirm hazards for everyone.',
+              action: { label: 'Sign in', onClick: () => accountSheet.open() },
+            })
+          }
+          return
+        }
         if (!opts?.silent) {
-          const h = res.data
           toast.success(`${HAZARD_META[h.type].label} reported`, {
             description: h.confirmed
               ? `Confirmed by ${h.riders} riders near ${h.place}.`
@@ -102,6 +125,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const sendPass = useCallback(
     async (p: PassReport, opts?: { silent?: boolean }) => {
+      if (demoData.has(p.hazardId)) {
+        const h = demoData.pass(p)
+        if (!opts?.silent && h?.fixed) toast.success('Marked as likely fixed (demo)')
+        return
+      }
+      if (p.riderId.startsWith('demo')) return
       if (!online) {
         outbox.add({ kind: 'pass', payload: p })
         return
@@ -109,7 +138,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const res = await api.postPass(p)
         await mutate()
-        if (!opts?.silent && res.data.fixed) {
+        if (!opts?.silent && res.data?.fixed) {
           toast.success('Marked as likely fixed', { description: `${HAZARD_META[res.data.type].label} at ${res.data.place}.` })
         }
       } catch (err) {

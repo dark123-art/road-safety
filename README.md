@@ -70,6 +70,22 @@ then open the `android/` folder in Android Studio. iPhone is not included (Apple
 
 Free Render services sleep after 15 minutes without visitors; the first visit after that takes about a minute. Detections are safe meanwhile (on the phone, then in Supabase).
 
+## Going public: sign-in, privacy, safety limits
+
+The public site shows **real reports only**. Made-up demo hazards appear only on a phone that picks *Demo ride*, and demo reports never reach the server.
+
+**Sign-in (email code, no password).** It turns on with `SIGN_IN=1` once Supabase is set (do the email steps below first), and it is optional: everyone's rides count, and signing in links a rider's phones into one rider. Set `REQUIRE_SIGN_IN=1` to count only signed-in riders (one person, one rider, harder to game). Set it up once in Supabase:
+
+1. **Authentication > Sign In / Providers > Email**: on. Turn **Confirm email** on.
+2. **Authentication > Emails > Templates > Magic Link**: put the code in the email, for example `Your RoadSense code is {{ .Token }}`. Do the same in **Confirm signup**. Without `{{ .Token }}` riders get a link instead of a code.
+3. Supabase's built-in email sends only a few emails an hour. For real use, add free custom SMTP (for example Resend) under **Authentication > Emails > SMTP Settings**.
+
+**Privacy.** `/privacy` says what is collected and why. The first real ride asks once for agreement. *Delete my data* removes the phone's detections, and the account's on any phone, from the server and the phone. The account itself can be deleted too. Public lists never show rider ids, accounts or emails.
+
+**Abuse limits.** Each IP and each rider has a rate limit (reports 30 a minute a rider, sign-in codes 3 per 10 minutes an email). "Repaired" marks count only from emails listed in `OFFICER_EMAILS`.
+
+**Your own Android signing key.** Add the 4 secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` (Settings > Secrets and variables > Actions > Secrets). Without them the app is signed with the public test key in this repo, which is fine for testing but not for the public. Keep the key file safe and out of GitHub. Phones with a test-signed app must uninstall once when you switch keys.
+
 ## Screens
 
 | Tab | What it does |
