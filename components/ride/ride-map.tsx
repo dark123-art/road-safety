@@ -4,7 +4,8 @@ import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import { LocateFixed } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { CircleMarker, MapContainer, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { useNav } from '@/lib/nav'
 import { useHazards } from '@/hooks/use-hazards'
 import { HAZARD_META } from '@/lib/hazard-meta'
 import type { HazardType } from '@/lib/types'
@@ -50,6 +51,7 @@ export function RideMap({
   aheadId: string | null
 }) {
   const { hazards } = useHazards()
+  const { route } = useNav()
   const [follow, setFollow] = useState(true)
   const pos: [number, number] | null = fix ? [fix.lat, fix.lon] : null
 
@@ -66,6 +68,15 @@ export function RideMap({
         <TileLayer url={OSM_TILES} attribution={ATTRIBUTION} maxZoom={19} />
         <ZoomControl position="bottomright" />
         <Follow pos={pos} follow={follow} onDrag={() => setFollow(false)} />
+        {route && (
+          <>
+            <Polyline positions={route.path} pathOptions={{ color: '#ffffff', weight: 9, opacity: 0.9 }} interactive={false} />
+            <Polyline positions={route.path} pathOptions={{ color: '#1A73E8', weight: 6, opacity: 0.95 }} interactive={false} />
+            <CircleMarker center={[route.to.lat, route.to.lon]} radius={10} pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#13875A', fillOpacity: 1 }}>
+              <Tooltip>{route.to.name}</Tooltip>
+            </CircleMarker>
+          </>
+        )}
         {hazards
           .filter((h) => !h.fixed)
           .map((h) => {

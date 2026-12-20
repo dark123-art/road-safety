@@ -4,6 +4,7 @@ import { Backpack, BatteryLow, Bike, Hand, MonitorPlay, Play, Smartphone, Square
 import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { NavStrip, WhereTo } from './where-to'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { SensorMode } from '@/hooks/use-ride'
@@ -138,6 +139,7 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
             </span>
           </a>
         )}
+        <WhereTo here={null} />
         {asking ? (
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/50 p-4">
             <p className="text-sm font-semibold">Before your first ride</p>
@@ -243,6 +245,7 @@ export function RideScreen() {
         <>
           <StatusBanner status={ride.status} />
 
+          <NavStrip here={ride.fix ? [ride.fix.lat, ride.fix.lon] : null} />
           {ride.status.kind !== 'test' && <RideMap fix={ride.fix} aheadId={ahead && !ahead.replay ? ahead.hazard.id : null} />}
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
