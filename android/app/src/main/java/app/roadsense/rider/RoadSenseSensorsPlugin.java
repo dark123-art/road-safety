@@ -7,6 +7,7 @@ import android.location.Location;
 import android.net.Uri;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.view.WindowManager;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -135,6 +136,17 @@ public class RoadSenseSensorsPlugin extends Plugin implements RideSensorService.
     }
 
     /** Opens the battery setting so the phone does not stop RoadSense during a ride. */
+    /** Keep the screen on (phone on a handlebar mount, or navigating) or let it sleep (phone in a pocket). */
+    @PluginMethod
+    public void keepScreenOn(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void openBatterySettings(PluginCall call) {
         try {

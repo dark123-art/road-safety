@@ -13,6 +13,7 @@ import type { DetectionSource, StoredDetection } from '@/lib/detections/types'
 import { haversineM } from '@/lib/geo'
 import { isNight } from '@/lib/hazard-meta'
 import { demoData } from '@/lib/demo-data'
+import { useNav } from '@/lib/nav'
 import { getRiderId } from '@/lib/rider-id'
 import { speedLog } from '@/lib/speed-log'
 import { SPEED_TOLERANCE_KMH } from '@/lib/speed-stats'
@@ -20,7 +21,7 @@ import { speakWarning } from '@/lib/voice'
 import { SAMPLE_ROAD } from '@/lib/sample-road'
 import { createDeviceSensorSource, deviceSensorsAvailable } from '@/lib/sensors/device-source'
 import { createMockSensorSource } from '@/lib/sensors/mock-source'
-import { createNativeSensorSource, isNativeApp } from '@/lib/sensors/native-source'
+import { createNativeSensorSource, isNativeApp, keepScreenOn } from '@/lib/sensors/native-source'
 import type { GpsFix, SensorPermission, SensorSource } from '@/lib/sensors/types'
 import type {
   Detection,
@@ -154,6 +155,20 @@ export function useRide({ hazards, scenario, onReport, onPass }: UseRideOptions)
 
   // Demo hazards show (on this phone only) while Demo ride is chosen.
   useEffect(() => demoData.setOn(sensorMode === 'demo'), [sensorMode])
+
+  // Keep the screen on while riding with the phone on the handlebar, or while navigating; let it sleep in a pocket.
+  const { route: navRoute } = useNav()
+  const screenOn = running && (phonePosition === 'handlebar' || Boolean(navRoute))
+  useEffect(() => {
+    keepScreenOn(screenOn)
+    if (!screenOn) return
+    const again = () => document.visibilityState === 'visible' && keepScreenOn(true)
+    document.addEventListener('visibilitychange', again)
+    return () => {
+      document.removeEventListener('visibilitychange', again)
+      keepScreenOn(false)
+    }
+  }, [screenOn])
 
   const status = deriveStatus(running, testMode, perm, fix, now || Date.now())
 
