@@ -1,0 +1,83 @@
+# Builds the RoadSense Android app (APK) for free on GitHub's servers.
+# Every push to main publishes it as a release, downloadable at:
+#   https://github.com/<owner>/<repo>/releases/latest/download/RoadSense.apk
+#
+# Needs one repository variable (Settings > Secrets and variables > Actions > Variables):
+#   ROADSENSE_URL  = your website's https address, e.g. https://roadsense-xxxx.onrender.com
+# Optional secrets for your own signing key (see README "Android app"):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: Android app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install
+        run: npx --yes pnpm@12.3.4 install --frozen-lockfile
+
+      - name: Detector tests
+        run: npx --yes pnpm@12.3.4 test
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Point the app at your website
+        env:
+          ROADSENSE_URL: ${{ vars.ROADSENSE_URL }}
+        run: |
+          if [ -z "$ROADSENSE_URL" ]; then
+            echo "::error::Set the repository variable ROADSENSE_URL to your website's https address (Settings > Secrets and variables > Actions > Variables)."
+            exit 1
+          fi
+          npx cap sync android
+
+      - name: Your signing key
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/RoadSense.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoadSense-apk
+          path: ${{ runner.temp }}/RoadSense.apk
+
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-v${{ github.run_number }}" "$RUNNER_TEMP/RoadSense.apk" \
+            --title "RoadSense Android 1.0.${{ github.run_number }}" \
+            --notes "Install on Android: open this page on the phone, tap RoadSense.apk, allow 'Install unknown apps' when asked. Built from ${{ github.sha }}." \
+            --latest

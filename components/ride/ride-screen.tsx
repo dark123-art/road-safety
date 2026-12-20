@@ -5,7 +5,9 @@ import Image from 'next/image'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { SensorMode } from '@/hooks/use-ride'
+import { ANDROID_APK_URL } from '@/lib/config'
 import { deviceSensorsProblem } from '@/lib/sensors/device-source'
+import { isNativeApp } from '@/lib/sensors/native-source'
 import { useApp } from '@/components/providers/app-provider'
 import { useRideContext } from '@/components/providers/ride-provider'
 import { Chip, GpsChip } from '@/components/rs/chips'
@@ -45,7 +47,11 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
   onSensorMode: (m: SensorMode) => void
 }) {
   const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => setProblem(deviceSensorsProblem()), [])
+  const [androidBrowser, setAndroidBrowser] = useState(false)
+  useEffect(() => {
+    setProblem(deviceSensorsProblem())
+    setAndroidBrowser(/android/i.test(navigator.userAgent) && !isNativeApp())
+  }, [])
   return (
     <Card className="overflow-hidden">
       <div className="relative aspect-[16/8] w-full bg-muted">
@@ -101,6 +107,14 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
           <p className="text-sm leading-relaxed text-muted-foreground">
             Demo ride plays made-up road jolts along a Chennai road. Its detections stay on this phone and are marked Demo.
           </p>
+        )}
+        {androidBrowser && (
+          <a href={ANDROID_APK_URL} className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
+            <Smartphone className="size-5 shrink-0 text-primary-ink" aria-hidden="true" />
+            <span>
+              <b>Get the Android app</b> to keep detecting with the screen off and the phone in your pocket. Free.
+            </span>
+          </a>
         )}
         <button type="button" onClick={onStart} className={cn(btn.primary, 'h-16 w-full text-lg')}>
           <Play className="size-6" fill="currentColor" aria-hidden="true" />

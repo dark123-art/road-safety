@@ -26,6 +26,8 @@ export interface SensorHandlers {
   onMotion: (sample: MotionSample) => void
   onGps: (fix: GpsFix) => void
   onPermission: (kind: 'motion' | 'location', state: SensorPermission) => void
+  /** The ride was stopped outside the app (the Android notification's Stop button). */
+  onStopped?: () => void
 }
 
 /**
