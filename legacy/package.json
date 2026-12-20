@@ -1,0 +1,1 @@
+{"name": "roadsense", "version": "1.0.0", "scripts": {"start": "node server.js", "test": "node t.js && node lg-test.js", "replay": "node replay.js"}, "engines": {"node": ">=18"}}
