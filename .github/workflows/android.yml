@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          # pnpm is installed by the next step; without this, setup-node v5 looks for it too early.
+          package-manager-cache: false
 
       - name: Install
         run: npx --yes pnpm@12.3.4 install --frozen-lockfile
