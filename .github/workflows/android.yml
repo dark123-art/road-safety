@@ -23,11 +23,13 @@ jobs:
     env:
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
+          # pnpm is installed by the next step; without this, setup-node v5 looks for it too early.
+          package-manager-cache: false
 
       - name: Install
         run: npx --yes pnpm@12.3.4 install --frozen-lockfile
@@ -35,7 +37,7 @@ jobs:
       - name: Detector tests
         run: npx --yes pnpm@12.3.4 test
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -64,7 +66,12 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          # Maven Central sometimes answers "429 Too Many Requests" to GitHub's shared machines: wait and retry.
+          for attempt in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon --stacktrace && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "Build attempt $attempt failed; retrying in 60 s"; sleep 60
+          done
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/RoadSense.apk"
 
       - uses: actions/upload-artifact@v4
