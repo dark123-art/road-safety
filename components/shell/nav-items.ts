@@ -1,9 +1,12 @@
-import { Bike, ClipboardList, FileText, Map, MoveHorizontal } from 'lucide-react'
+import { Bike, ClipboardList, FileText, History, Map, MoveHorizontal, SlidersHorizontal } from 'lucide-react'
 
+/** `short` is the label under the icon on phones. Items with mobile: false appear only in the desktop sidebar. */
 export const NAV_ITEMS = [
-  { href: '/ride', label: 'Ride', icon: Bike },
-  { href: '/overtake', label: 'Overtake', icon: MoveHorizontal },
-  { href: '/map', label: 'Map', icon: Map },
-  { href: '/fixes', label: 'Fix list', icon: ClipboardList },
-  { href: '/report', label: 'Report', icon: FileText },
+  { href: '/ride', label: 'Ride', short: 'Ride', icon: Bike, mobile: true },
+  { href: '/overtake', label: 'Overtake', short: 'Overtake', icon: MoveHorizontal, mobile: true },
+  { href: '/map', label: 'Map', short: 'Map', icon: Map, mobile: true },
+  { href: '/detections', label: 'Detections', short: 'History', icon: History, mobile: true },
+  { href: '/fixes', label: 'Fix list', short: 'Fix list', icon: ClipboardList, mobile: true },
+  { href: '/report', label: 'Report', short: 'Report', icon: FileText, mobile: true },
+  { href: '/tune', label: 'Tune detection', short: 'Tune', icon: SlidersHorizontal, mobile: false },
 ] as const

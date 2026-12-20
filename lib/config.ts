@@ -1,35 +1,21 @@
 /**
- * Every tunable threshold in RoadSense lives here so the detection engine,
- * the overtaking model and the UI all agree on the same numbers.
+ * Tunable numbers for the overtaking model, crowd confirmation and the UI.
  */
 
+/**
+ * Detector thresholds live in lib/detector/engine.ts (DEFAULT_SETTINGS) and can be changed on the Tune screen.
+ * These are display and demo-ride values only.
+ */
 export const DETECTION = {
-  sampleHz: 20,
-  /** Rolling window used to classify a jolt, in samples (2 s at 20 Hz). */
-  windowSamples: 40,
-  /** Samples used for the live jolt meter (0.2 s). */
-  levelSamples: 4,
-  /** Time after the first spike before the jolt is classified. */
-  classifyDelayMs: 1000,
-  /** Minimum time between two detections. */
-  cooldownMs: 1800,
-  /** Vertical jolt (m/s²) that counts as a hazard on a handlebar mount, Normal sensitivity. */
-  baseThresholdMs2: 4.2,
-  sensitivityMultiplier: { low: 1.3, normal: 1, high: 0.75 },
-  /** How much of the road jolt reaches the phone in each position. */
-  positionGain: { handlebar: 1, pocket: 0.8, bag: 0.65 },
-  potholePeakRatio: 1.6,
-  breakerMinPeakGapSamples: 5,
-  breakerPeakRatio: 0.6,
-  roughMinSamples: 14,
-  roughSampleRatio: 0.5,
+  /** Demo ride only: how much of the road jolt reaches the phone in each position. */
+  positionGain: { handlebar: 1, pocket: 0.7, bag: 0.65 },
+  /** Detections shown on the Ride screen. Every detection is still saved. */
   historyLimit: 10,
   meterMaxRatio: 1.8,
 } as const
 
 export const GATES = {
   maxGpsAccuracyM: 35,
-  minSpeedKmh: 10,
   gpsGoodM: 12,
 } as const
 
@@ -112,7 +98,8 @@ export const NETWORK = {
 } as const
 
 export const RIDE_SIM = {
-  tickMs: 50,
+  /** Demo ride motion readings every 20 ms (50 per second), like a real phone. */
+  tickMs: 20,
   gpsTickMs: 1000,
   gpsWarmupMs: 2200,
   baseSpeedKmh: 44,

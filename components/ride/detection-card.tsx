@@ -62,7 +62,7 @@ export function DetectionCard({ detection, onLabel }: { detection: Detection; on
       aria-label={`New detection: ${meta.label}`}
     >
       <motion.span
-        className="absolute inset-0 rounded-2xl ring-4 ring-primary"
+        className="pointer-events-none absolute inset-0 rounded-2xl ring-4 ring-primary"
         initial={{ opacity: 0.8 }}
         animate={{ opacity: 0 }}
         transition={{ duration: 1.2 }}

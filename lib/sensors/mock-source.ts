@@ -2,21 +2,25 @@ import { DETECTION, OVERTAKE, RIDE_SIM } from '../config'
 import type { HazardType, PhonePosition, RoadPoint, Scenario } from '../types'
 import type { SensorHandlers, SensorSource } from './types'
 
+/** Hazard signals from the tested simulator (core.js / tests/detector.test.ts), tau in seconds from the hazard. */
+function hazSignal(k: HazardType, tau: number, A: number): number {
+  if (k === 'pothole') return -A * 7 * Math.exp(-((tau / 0.03) ** 2)) + A * 10 * Math.exp(-(((tau - 0.11) / 0.03) ** 2))
+  if (k === 'speed_breaker')
+    return tau >= 0 && tau < 0.25 ? A * 12 * Math.sin((Math.PI * tau) / 0.25) : tau >= 0.25 && tau < 0.5 ? -A * 5 * Math.sin((Math.PI * (tau - 0.25)) / 0.25) : 0
+  if (k === 'rough_patch') return tau >= 0 && tau < 1.2 ? A * 9 * Math.sin(2 * Math.PI * 14 * tau) : 0
+  return A * 9 * Math.exp(-((tau / 0.03) ** 2))
+}
+
+const DT_S = RIDE_SIM.tickMs / 1000
+const shape = (k: HazardType) => {
+  const A = 0.75 + Math.random() * 0.5
+  return Array.from({ length: Math.round(1.4 / DT_S) }, (_, i) => hazSignal(k, i * DT_S - 0.1, A))
+}
 const SHAPES: Record<HazardType, () => number[]> = {
-  pothole: () => {
-    const peak = 10 + Math.random() * 4
-    return [0.5, 3, peak, -peak * 0.62, 2.5, -1, 0.4]
-  },
-  speed_breaker: () => {
-    const hump = [1.5, 4.5, 6, 3.5, 1]
-    return [...hump, ...Array.from({ length: 12 }, () => (Math.random() - 0.5) * 0.8), ...hump]
-  },
-  rough_patch: () =>
-    Array.from({ length: 40 }, () => (Math.random() < 0.5 ? -1 : 1) * (2.6 + Math.random() * 2.8)),
-  bump: () => {
-    const peak = 5 + Math.random() * 1.2
-    return [0.4, 2, peak, -peak * 0.5, 1, 0]
-  },
+  pothole: () => shape('pothole'),
+  speed_breaker: () => shape('speed_breaker'),
+  rough_patch: () => shape('rough_patch'),
+  bump: () => shape('bump'),
 }
 
 const EVENT_ORDER: HazardType[] = ['bump', 'pothole', 'speed_breaker', 'rough_patch', 'pothole', 'bump']
@@ -55,7 +59,7 @@ export function createMockSensorSource(road: RoadPoint[]): SensorSource {
       nextEventAt = now + between(RIDE_SIM.eventGapMs)
     }
     const shaped = queue.length ? (queue.shift() as number) : 0
-    handlers.onMotion({ t: now, az: shaped * gain + gaussianNoise(RIDE_SIM.noiseMs2) })
+    handlers.onMotion({ t: now, mag: shaped * gain + gaussianNoise(RIDE_SIM.noiseMs2), gyro: 0.3 })
   }
 
   const gpsTick = () => {

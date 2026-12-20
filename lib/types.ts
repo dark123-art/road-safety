@@ -64,7 +64,7 @@ export type RideStatus =
   | { kind: 'test' }
   | { kind: 'paused_gps'; accuracyM: number }
   | { kind: 'paused_speed'; speedKmh: number }
-  | { kind: 'paused_motion' }
+  | { kind: 'paused_motion'; unavailable?: boolean }
   | { kind: 'paused_location' }
 
 export type DetectionLabel = 'real' | 'false' | null

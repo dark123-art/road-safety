@@ -147,19 +147,22 @@ export function RoadMap({
           key={`c-${i}`}
           positions={seg.points}
           interactive={false}
-          pathOptions={{ className: 'rs-road rs-road--casing', weight: 10, opacity: dimRoad ? 0.5 : 1 }}
+          className="rs-road rs-road--casing"
+          pathOptions={{ weight: 10, opacity: dimRoad ? 0.5 : 1 }}
         />
       ))}
       {segments.map((seg, i) => (
         <Polyline
-          key={`r-${i}`}
+          key={`r-${i}-${seg.band}`}
           positions={seg.points}
           interactive={false}
-          pathOptions={{ className: `rs-road rs-road--${seg.band}`, weight: 5, opacity: dimRoad ? 0.45 : 1 }}
+          // Leaflet reads className only when the line is created (pathOptions cannot change it), hence the key.
+          className={`rs-road rs-road--${seg.band}`}
+          pathOptions={{ weight: 5, opacity: dimRoad ? 0.45 : 1 }}
         />
       ))}
       {selectedLine && selectedLine.length > 1 && (
-        <Polyline positions={selectedLine} interactive={false} pathOptions={{ className: 'rs-road rs-road--selected', weight: 12 }} />
+        <Polyline positions={selectedLine} interactive={false} className="rs-road rs-road--selected" pathOptions={{ weight: 12 }} />
       )}
 
       {showStretches &&

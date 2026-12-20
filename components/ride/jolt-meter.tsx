@@ -35,9 +35,9 @@ export function JoltMeter({ level, threshold, flashKey, active }: JoltMeterProps
         />
       )}
       <div className="relative flex items-baseline justify-between">
-        <span className="text-sm font-medium text-muted-foreground">Jolt level</span>
+        <span className="text-sm font-medium text-muted-foreground" title="Jolt divided by the usual road noise">Jolt score</span>
         <span className={cn('text-sm font-semibold', over ? 'text-primary-ink' : 'text-muted-foreground')}>
-          {active ? `${level.toFixed(1)} / ${threshold.toFixed(1)} m/s²` : 'Off'}
+          {active ? `${level.toFixed(1)} / ${threshold.toFixed(1)}` : 'Off'}
         </span>
       </div>
       <div
@@ -47,7 +47,7 @@ export function JoltMeter({ level, threshold, flashKey, active }: JoltMeterProps
         aria-valuemin={0}
         aria-valuemax={Number(max.toFixed(1))}
         aria-valuenow={Number(level.toFixed(1))}
-        aria-valuetext={`${level.toFixed(1)} metres per second squared, hazard at ${threshold.toFixed(1)}`}
+        aria-valuetext={`Jolt score ${level.toFixed(1)}, hazard at ${threshold.toFixed(1)}`}
       >
         <motion.div
           className={cn('absolute inset-y-0 left-0 rounded-full', over ? 'bg-primary' : 'bg-foreground/70')}

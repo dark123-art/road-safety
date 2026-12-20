@@ -1,9 +1,11 @@
 'use client'
 
-import { Backpack, BatteryLow, Bike, Hand, Play, Square, Target } from 'lucide-react'
+import { Backpack, BatteryLow, Bike, Hand, MonitorPlay, Play, Smartphone, Square, Target, TriangleAlert } from 'lucide-react'
 import Image from 'next/image'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
+import type { SensorMode } from '@/hooks/use-ride'
+import { deviceSensorsProblem } from '@/lib/sensors/device-source'
 import { useApp } from '@/components/providers/app-provider'
 import { useRideContext } from '@/components/providers/ride-provider'
 import { Chip, GpsChip } from '@/components/rs/chips'
@@ -35,11 +37,15 @@ const HOW_TO = [
   { title: 'Mark Real or False', body: 'One tap after a stop helps the next rider.' },
 ]
 
-function StartCard({ onStart, phonePosition, onPhonePosition }: {
+function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSensorMode }: {
   onStart: () => void
   phonePosition: PhonePosition
   onPhonePosition: (p: PhonePosition) => void
+  sensorMode: SensorMode
+  onSensorMode: (m: SensorMode) => void
 }) {
+  const [problem, setProblem] = useState<string | null>(null)
+  useEffect(() => setProblem(deviceSensorsProblem()), [])
   return (
     <Card className="overflow-hidden">
       <div className="relative aspect-[16/8] w-full bg-muted">
@@ -76,6 +82,26 @@ function StartCard({ onStart, phonePosition, onPhonePosition }: {
             { value: 'bag', label: 'Bag', icon: Backpack },
           ]}
         />
+        <Segmented<SensorMode>
+          label="Sensors"
+          value={sensorMode}
+          onChange={onSensorMode}
+          options={[
+            { value: 'phone', label: 'This phone', icon: Smartphone },
+            { value: 'demo', label: 'Demo ride', icon: MonitorPlay },
+          ]}
+        />
+        {sensorMode === 'phone' && problem && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-caution/35 bg-caution/12 p-3 text-sm">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-caution" aria-hidden="true" />
+            {problem}
+          </p>
+        )}
+        {sensorMode === 'demo' && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Demo ride plays made-up road jolts along a Chennai road. Its detections stay on this phone and are marked Demo.
+          </p>
+        )}
         <button type="button" onClick={onStart} className={cn(btn.primary, 'h-16 w-full text-lg')}>
           <Play className="size-6" fill="currentColor" aria-hidden="true" />
           Start ride
@@ -120,7 +146,13 @@ export function RideScreen() {
       )}
 
       {!ride.running ? (
-        <StartCard onStart={ride.start} phonePosition={ride.phonePosition} onPhonePosition={ride.setPhonePosition} />
+        <StartCard
+          onStart={ride.start}
+          phonePosition={ride.phonePosition}
+          onPhonePosition={ride.setPhonePosition}
+          sensorMode={ride.sensorMode}
+          onSensorMode={ride.setSensorMode}
+        />
       ) : (
         <>
           <StatusBanner status={ride.status} />
@@ -131,7 +163,11 @@ export function RideScreen() {
               label="Speed"
               value={ride.fix ? Math.round(ride.speedKmh) : null}
               unit="km/h"
-              chip={<Chip>{{ handlebar: 'Handlebar', pocket: 'Pocket', bag: 'Bag' }[ride.phonePosition]}</Chip>}
+              chip={
+                <Chip tone={ride.sensorMode === 'demo' ? 'primary' : 'neutral'}>
+                  {`${{ handlebar: 'Handlebar', pocket: 'Pocket', bag: 'Bag' }[ride.phonePosition]}${ride.sensorMode === 'demo' ? ' · Demo' : ''}`}
+                </Chip>
+              }
               className="col-span-3"
             />
             <StatTile label="Hazards" value={ride.feltCount} pulseKey={ride.feltCount} hint="Felt this ride" />

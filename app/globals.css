@@ -484,3 +484,19 @@ html[data-splash-seen] .rs-splash {
     max-width: none !important;
   }
 }
+
+/* Detection dots on the Detections map: colour = hazard type, ring = Real / False mark. */
+.rs-det {
+  stroke: var(--card);
+  stroke-width: 2;
+  fill-opacity: 0.9;
+  cursor: pointer;
+}
+.rs-det--pothole { fill: var(--danger); }
+.rs-det--speed_breaker { fill: var(--rider); }
+.rs-det--rough_patch { fill: var(--caution); }
+.rs-det--bump { fill: var(--muted-foreground); }
+.rs-det--real { stroke: var(--safe); stroke-width: 3.5; }
+.rs-det--false { stroke: var(--danger); stroke-width: 3; stroke-dasharray: 3 3; fill-opacity: 0.35; }
+.rs-det--selected { stroke: var(--foreground); stroke-width: 4; }
+.rs-det--other { fill-opacity: 0.55; }

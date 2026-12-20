@@ -72,15 +72,15 @@ function BottomTabs() {
       className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
     >
       <ul className="mx-auto flex max-w-lg">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.filter((i) => i.mobile).map(({ href, short: label, icon: Icon }) => {
           const active = isActive(href)
           return (
-            <li key={href} className="flex-1">
+            <li key={href} className="min-w-0 flex-1">
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium',
+                  'relative flex h-16 flex-col items-center justify-center gap-1 truncate text-[11px] font-medium',
                   active ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >

@@ -1,6 +1,7 @@
 'use client'
 
-import { Database, Download, FlaskConical, MoonStar, Vibrate } from 'lucide-react'
+import { Database, Download, FlaskConical, History, MoonStar, SlidersHorizontal, Vibrate } from 'lucide-react'
+import Link from 'next/link'
 import { Segmented } from '@/components/rs/segmented'
 import { Card, btn } from '@/components/rs/states'
 import { ToggleRow } from '@/components/rs/toggle-row'
@@ -29,7 +30,7 @@ export function RideControls(p: RideControlsProps) {
       <ToggleRow
         icon={FlaskConical}
         label="Test mode"
-        description="Shake the phone at any speed to try detection. Nothing is sent."
+        description="Shake the phone at any speed to try detection. Saved as Test; never added to the hazard map."
         checked={p.testMode}
         onChange={p.onTestMode}
       />
@@ -52,7 +53,11 @@ export function RideControls(p: RideControlsProps) {
       <ToggleRow
         icon={Database}
         label="Record raw sensor data"
-        description={p.recordRaw ? `${p.rawCount.toLocaleString()} readings saved on this phone` : 'For research. Uses more battery.'}
+        description={
+          p.recordRaw
+            ? `${p.rawCount.toLocaleString()} readings so far. Saved on this phone when you stop, for the Tune screen.`
+            : 'Keeps the whole ride so the Tune screen can test new settings on it. Uses more battery.'
+        }
         checked={p.recordRaw}
         onChange={p.onRecordRaw}
       />
@@ -65,6 +70,14 @@ export function RideControls(p: RideControlsProps) {
           <Download className="size-4" aria-hidden="true" />
           Ride data (CSV)
         </button>
+        <Link href="/detections" className={btn.secondary}>
+          <History className="size-4" aria-hidden="true" />
+          All detections
+        </Link>
+        <Link href="/tune" className={btn.secondary}>
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          Tune detection
+        </Link>
       </div>
     </Card>
   )

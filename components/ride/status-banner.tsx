@@ -3,6 +3,7 @@
 import { FlaskConical, Gauge, LocateOff, MapPinOff, Radar, Smartphone, Satellite, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { GATES } from '@/lib/config'
+import { detectorSettings } from '@/lib/detector/settings-store'
 import type { RideStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -28,7 +29,7 @@ export function statusCopy(status: RideStatus): StatusCopy {
         tone: 'primary',
         icon: FlaskConical,
         title: 'Test mode',
-        reason: 'Shake the phone to try it. Nothing is sent.',
+        reason: 'Shake the phone to try it. Saved as Test, not reported as a hazard.',
         pulse: true,
       }
     case 'waiting_gps':
@@ -46,10 +47,18 @@ export function statusCopy(status: RideStatus): StatusCopy {
         tone: 'caution',
         icon: Gauge,
         title: 'Paused',
-        reason: `Speed under ${GATES.minSpeedKmh} km/h.`,
+        reason: `Speed under ${detectorSettings.get().minSpeedKmh} km/h.`,
         fix: 'Detection starts again when you speed up.',
       }
     case 'paused_motion':
+      if (status.unavailable)
+        return {
+          tone: 'danger',
+          icon: Smartphone,
+          title: 'Paused',
+          reason: 'The browser is not giving motion data.',
+          fix: 'Open RoadSense in Chrome or Safari (not inside WhatsApp or Instagram), turn off battery saver and keep the screen on.',
+        }
       return {
         tone: 'danger',
         icon: Smartphone,
