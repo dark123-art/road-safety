@@ -2,6 +2,7 @@
 
 import { Backpack, BatteryLow, Bike, Hand, MonitorPlay, Play, Smartphone, Square, Target, TriangleAlert } from 'lucide-react'
 import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -29,6 +30,11 @@ import { RideControls } from './ride-controls'
 import { SpeedSafetyCard } from './speed-card'
 import { StatTile } from './stat-tile'
 import { StatusBanner } from './status-banner'
+
+const RideMap = dynamic(() => import('./ride-map').then((m) => m.RideMap), {
+  ssr: false,
+  loading: () => <div className="h-[46vh] min-h-72 animate-pulse rounded-2xl border bg-muted" />,
+})
 
 function formatElapsed(ms: number) {
   const s = Math.floor(ms / 1000)
@@ -236,6 +242,8 @@ export function RideScreen() {
       ) : (
         <>
           <StatusBanner status={ride.status} />
+
+          {ride.status.kind !== 'test' && <RideMap fix={ride.fix} aheadId={ahead && !ahead.replay ? ahead.hazard.id : null} />}
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <StatTile
