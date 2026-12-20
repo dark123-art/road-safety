@@ -22,6 +22,7 @@ import { DimOverlay } from './dim-overlay'
 import { HazardAheadBanner } from './hazard-ahead'
 import { JoltMeter } from './jolt-meter'
 import { RideControls } from './ride-controls'
+import { SpeedSafetyCard } from './speed-card'
 import { StatTile } from './stat-tile'
 import { StatusBanner } from './status-banner'
 
@@ -145,7 +146,14 @@ export function RideScreen() {
       <AnimatePresence>
         {ahead && (
           <div className="sticky top-[calc(4.5rem+var(--sat))] z-30">
-            <HazardAheadBanner key={ahead.hazard.id + String(ahead.replay)} hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} />
+            <HazardAheadBanner
+              key={ahead.hazard.id + String(ahead.replay)}
+              hazard={ahead.hazard}
+              distanceM={ahead.distanceM}
+              replay={ahead.replay}
+              speak={ahead.replay}
+              speedKmh={ahead.replay ? null : ride.fix ? ride.speedKmh : null}
+            />
           </div>
         )}
       </AnimatePresence>
@@ -247,6 +255,8 @@ export function RideScreen() {
         running={ride.running}
       />
 
+      <SpeedSafetyCard />
+
       <DemoTools />
 
       <AnimatePresence>
@@ -259,7 +269,7 @@ export function RideScreen() {
       </AnimatePresence>
       {dimmed && ahead && (
         <motion.div className="fixed inset-x-3 top-3 z-[101]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <HazardAheadBanner hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} speak={false} />
+          <HazardAheadBanner hazard={ahead.hazard} distanceM={ahead.distanceM} replay={ahead.replay} speedKmh={ahead.replay ? null : ride.fix ? ride.speedKmh : null} />
         </motion.div>
       )}
     </div>

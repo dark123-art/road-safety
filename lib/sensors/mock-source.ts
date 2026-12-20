@@ -44,6 +44,8 @@ export function createMockSensorSource(road: RoadPoint[]): SensorSource {
   let eventIndex = 0
   let distM = 0
   let lastGpsAt = 0
+  let slowUntil = 0
+  let slowKmh = 0
 
   const announcePermissions = () => {
     handlers?.onPermission('motion', scenario === 'motion_denied' ? 'denied' : 'granted')
@@ -67,10 +69,12 @@ export function createMockSensorSource(road: RoadPoint[]): SensorSource {
     const now = Date.now()
     if (now - startedAt < RIDE_SIM.gpsWarmupMs) return
     const elapsedS = (now - startedAt) / 1000
-    const speedKmh =
+    const cruising =
       scenario === 'slow'
         ? RIDE_SIM.slowSpeedKmh + Math.random() * 2
         : RIDE_SIM.baseSpeedKmh + RIDE_SIM.speedSwingKmh * Math.sin(elapsedS / 11) + (Math.random() - 0.5) * 2
+    // After a warning the simulated rider eases down to the safe speed, then speeds up again.
+    const speedKmh = now < slowUntil ? Math.min(cruising, slowKmh + Math.random() * 3) : cruising
     const dtS = lastGpsAt ? (now - lastGpsAt) / 1000 : 1
     lastGpsAt = now
     distM = (distM + (speedKmh / 3.6) * dtS) % ((road.length - 1) * OVERTAKE.stepM)
@@ -114,6 +118,10 @@ export function createMockSensorSource(road: RoadPoint[]): SensorSource {
     },
     injectShake() {
       queue = SHAPES.pothole()
+    },
+    slowTo(kmh, seconds) {
+      slowKmh = kmh
+      slowUntil = Date.now() + seconds * 1000
     },
   }
 }

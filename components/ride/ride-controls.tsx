@@ -1,9 +1,11 @@
 'use client'
 
-import { BatteryCharging, Database, Download, FlaskConical, History, MoonStar, SlidersHorizontal, Vibrate } from 'lucide-react'
+import { BatteryCharging, Database, Download, FlaskConical, History, MoonStar, SlidersHorizontal, Vibrate, Volume2 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { RoadSenseSensors, isNativeApp } from '@/lib/sensors/native-source'
+import { RoadSenseSensors, isNativeApp, speakText } from '@/lib/sensors/native-source'
+import { useVoiceLang, voiceAvailable, voiceSettings } from '@/lib/voice'
+import { VOICE_LABEL, VOICE_LOCALE, sampleText, type VoiceLang } from '@/lib/voice-text'
 import { Segmented } from '@/components/rs/segmented'
 import { Card, btn } from '@/components/rs/states'
 import { ToggleRow } from '@/components/rs/toggle-row'
@@ -28,6 +30,19 @@ interface RideControlsProps {
 export function RideControls(p: RideControlsProps) {
   const [native, setNative] = useState(false)
   useEffect(() => setNative(isNativeApp()), [])
+  const lang = useVoiceLang()
+  const [voiceOk, setVoiceOk] = useState(true)
+  useEffect(() => {
+    let live = true
+    void voiceAvailable(lang).then((ok) => live && setVoiceOk(ok))
+    return () => {
+      live = false
+    }
+  }, [lang])
+  const testVoice = () => {
+    const use: VoiceLang = voiceOk ? lang : 'en'
+    speakText(sampleText(use), VOICE_LOCALE[use])
+  }
   return (
     <Card className="flex flex-col gap-4 p-4">
       <h2 className="text-sm font-semibold text-muted-foreground">Ride settings</h2>
@@ -60,6 +75,23 @@ export function RideControls(p: RideControlsProps) {
           Simulate a shake
         </button>
       )}
+      <div className="flex flex-col gap-2">
+        <Segmented<VoiceLang>
+          label="Warning voice"
+          value={lang}
+          onChange={(l) => voiceSettings.set(l)}
+          options={(['en', 'ta', 'hi'] as const).map((l) => ({ value: l, label: VOICE_LABEL[l] }))}
+        />
+        {!voiceOk && (
+          <p className="text-sm text-caution">
+            {`This phone has no ${lang === 'ta' ? 'Tamil' : 'Hindi'} voice yet, so warnings are spoken in English. Add it in the phone's Settings → Text-to-speech (Google Speech Services → Install voice data).`}
+          </p>
+        )}
+        <button type="button" onClick={testVoice} className={cn(btn.secondary, 'w-full')}>
+          <Volume2 className="size-4" aria-hidden="true" />
+          Test voice
+        </button>
+      </div>
       <Segmented<Sensitivity>
         label="Sensitivity"
         value={p.sensitivity}

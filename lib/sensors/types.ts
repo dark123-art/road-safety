@@ -41,4 +41,6 @@ export interface SensorSource {
   setPhonePosition: (position: PhonePosition) => void
   /** Test mode: simulate shaking the phone. */
   injectShake: () => void
+  /** Demo ride only: the simulated rider slows to this speed for a while (as if they heard a warning). */
+  slowTo?: (kmh: number, seconds: number) => void
 }

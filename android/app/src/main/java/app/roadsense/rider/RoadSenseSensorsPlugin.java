@@ -99,17 +99,38 @@ public class RoadSenseSensorsPlugin extends Plugin implements RideSensorService.
         call.resolve(ret);
     }
 
-    /** Spoken hazard warning (the web view has no speech of its own on Android). */
+    /** Spoken hazard warning (the web view has no speech of its own on Android). lang: e.g. "ta-IN", "hi-IN", "en-IN". */
     @PluginMethod
     public void speak(PluginCall call) {
         String text = call.getString("text", "");
+        String lang = call.getString("lang", "en-IN");
         JSObject ret = new JSObject();
-        if (ttsReady && text != null && !text.isEmpty()) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "roadsense");
-            ret.put("spoken", true);
-        } else {
+        if (!ttsReady || text == null || text.isEmpty()) {
             ret.put("spoken", false);
+            call.resolve(ret);
+            return;
         }
+        int r = tts.setLanguage(Locale.forLanguageTag(lang));
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            // No voice for that language on this phone: say nothing rather than read it with a wrong voice.
+            ret.put("spoken", false);
+            ret.put("reason", "language");
+            call.resolve(ret);
+            return;
+        }
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "roadsense");
+        ret.put("spoken", true);
+        call.resolve(ret);
+    }
+
+    /** Whether this phone has a voice for the language (Tamil and Hindi voices are optional downloads). */
+    @PluginMethod
+    public void languageAvailable(PluginCall call) {
+        String lang = call.getString("lang", "en-IN");
+        JSObject ret = new JSObject();
+        boolean ok = ttsReady && tts.isLanguageAvailable(Locale.forLanguageTag(lang)) >= TextToSpeech.LANG_AVAILABLE;
+        ret.put("available", ok);
+        ret.put("ready", ttsReady);
         call.resolve(ret);
     }
 
