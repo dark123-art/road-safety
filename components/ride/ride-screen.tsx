@@ -2,10 +2,14 @@
 
 import { Backpack, BatteryLow, Bike, Hand, MonitorPlay, Play, Smartphone, Square, Target, TriangleAlert } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { SensorMode } from '@/hooks/use-ride'
+import { useAuthEnabled } from '@/components/shell/account'
+import { accountSheet, useSession } from '@/lib/auth'
 import { ANDROID_APK_URL } from '@/lib/config'
+import { consent } from '@/lib/consent'
 import { deviceSensorsProblem } from '@/lib/sensors/device-source'
 import { isNativeApp } from '@/lib/sensors/native-source'
 import { useApp } from '@/components/providers/app-provider'
@@ -49,6 +53,17 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
 }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [androidBrowser, setAndroidBrowser] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const authOn = useAuthEnabled()
+  const session = useSession()
+  // Real rides share location, so ask once first. Start inside the same tap (iOS needs it for motion sensors).
+  const start = () => {
+    if (sensorMode !== 'demo' && !consent.given()) {
+      setAsking(true)
+      return
+    }
+    onStart()
+  }
   useEffect(() => {
     setProblem(deviceSensorsProblem())
     setAndroidBrowser(/android/i.test(navigator.userAgent) && !isNativeApp())
@@ -117,10 +132,50 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
             </span>
           </a>
         )}
-        <button type="button" onClick={onStart} className={cn(btn.primary, 'h-16 w-full text-lg')}>
-          <Play className="size-6" fill="currentColor" aria-hidden="true" />
-          Start ride
-        </button>
+        {asking ? (
+          <div className="flex flex-col gap-3 rounded-2xl border bg-muted/50 p-4">
+            <p className="text-sm font-semibold">Before your first ride</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              While you ride, RoadSense uses your location and motion sensors. Each jolt it feels is saved with where and when it
+              happened and shared on the public map, without your name or email. Nothing is tracked when you are not riding.
+              You can delete your data any time.{' '}
+              <Link href="/privacy" className="font-medium text-foreground underline">
+                Read the privacy note
+              </Link>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                consent.give()
+                setAsking(false)
+                onStart()
+              }}
+              className={cn(btn.primary, 'h-14 w-full text-base')}
+            >
+              <Play className="size-5" fill="currentColor" aria-hidden="true" />
+              I agree, start ride
+            </button>
+            <button type="button" onClick={() => setAsking(false)} className={btn.ghost}>
+              Not now
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={start} className={cn(btn.primary, 'h-16 w-full text-lg')}>
+            <Play className="size-6" fill="currentColor" aria-hidden="true" />
+            Start ride
+          </button>
+        )}
+        {authOn && !session && sensorMode !== 'demo' && (
+          <p className="text-center text-xs leading-relaxed text-muted-foreground">
+            Riding without signing in saves your detections, but only signed-in riders confirm hazards.{' '}
+            <button type="button" onClick={() => accountSheet.open()} className="font-medium text-primary-ink underline">
+              Sign in
+            </button>
+          </p>
+        )}
+        <Link href="/privacy" className="self-center text-xs text-muted-foreground underline">
+          Privacy and your data
+        </Link>
       </div>
     </Card>
   )

@@ -30,6 +30,13 @@ export const speedLog = {
     } catch {}
     listeners.forEach((l) => l())
   },
+  clearAll() {
+    events = []
+    try {
+      localStorage.removeItem(KEY)
+    } catch {}
+    listeners.forEach((l) => l())
+  },
   clearDemo() {
     events = load().filter((e) => e.source !== 'demo')
     try {

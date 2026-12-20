@@ -44,6 +44,8 @@ export interface StoredDetection {
   updatedAt: number
   /** Set by the server when it receives the row; used for ?since= sync. */
   receivedAt?: number
+  /** Set by the server: the signed-in account that sent it (never taken from the phone). */
+  userId?: string | null
 }
 
 /** Local bookkeeping kept only in the phone's database. */

@@ -26,6 +26,8 @@ export interface DetectionDb {
   list(opts: ListOptions): Promise<StoredDetection[]>
   /** One detection with its clip. */
   get(id: string): Promise<StoredDetection | null>
+  /** Delete every detection of this phone (riderId) and, if given, of this account (userId). Returns how many. */
+  deleteFor(riderId: string, userId: string | null): Promise<number>
 }
 
 const MAX_LIST = 5000
@@ -85,7 +87,8 @@ function fileDb(): DetectionDb {
           refused++
           continue
         }
-        const row = { ...r, receivedAt: now }
+        // A later update sent while signed out keeps the account the row was first sent with.
+        const row = { ...r, userId: r.userId ?? rows.get(r.id)?.userId ?? null, receivedAt: now }
         rows.set(r.id, row)
         accepted.push(row)
       }
@@ -114,6 +117,21 @@ function fileDb(): DetectionDb {
     async get(id) {
       await load()
       return rows.get(id) ?? null
+    },
+    async deleteFor(riderId, userId) {
+      await load()
+      const gone = [...rows.values()].filter((r) => r.riderId === riderId || (userId && r.userId === userId)).map((r) => r.id)
+      gone.forEach((id) => rows.delete(id))
+      if (gone.length) {
+        await write(async () => {
+          await fs.mkdir(dir, { recursive: true })
+          const tmp = `${file}.tmp`
+          await fs.writeFile(tmp, [...rows.values()].map((r) => JSON.stringify(r)).join('\n') + (rows.size ? '\n' : ''))
+          await fs.rename(tmp, file)
+          lines = rows.size
+        })
+      }
+      return gone.length
     },
   }
 }
@@ -148,12 +166,15 @@ function supabaseDb(url: string, key: string): DetectionDb {
     async upsert(input) {
       if (!input.length) return { saved: 0, refused: 0 }
       const ids = input.map((r) => `"${r.id}"`).join(',')
-      const existing = (await (await call(`?select=id,rider_id&id=in.(${ids})`)).json()) as { id: string; rider_id: string }[]
+      const existing = (await (await call(`?select=id,rider_id,uid:data->>userId&id=in.(${ids})`)).json()) as { id: string; rider_id: string; uid: string | null }[]
       const owner = new Map(existing.map((e) => [e.id, e.rider_id]))
+      const account = new Map(existing.map((e) => [e.id, e.uid]))
       const now = Date.now()
       const ok = input.filter((r) => !owner.has(r.id) || owner.get(r.id) === r.riderId)
       if (ok.length) {
-        const rows: Row[] = ok.map(({ clip, ...data }) => ({
+        const rows: Row[] = ok.map(({ clip, ...d }) => {
+          const data = { ...d, userId: d.userId ?? account.get(d.id) ?? null }
+          return {
           id: data.id,
           rider_id: data.riderId,
           ride_id: data.rideId,
@@ -166,7 +187,8 @@ function supabaseDb(url: string, key: string): DetectionDb {
           lon: data.lon,
           data: { ...data, receivedAt: now },
           clip,
-        }))
+          }
+        })
         await call('?on_conflict=id', {
           method: 'POST',
           headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -180,6 +202,11 @@ function supabaseDb(url: string, key: string): DetectionDb {
       const res = await call(`?select=${sel}&received_at=gt.${Math.floor(since)}&order=received_at.asc&limit=${Math.min(limit, MAX_LIST)}`)
       const rows = (await res.json()) as { data: StoredDetection; clip?: StoredDetection['clip'] }[]
       return rows.map((r) => ({ ...r.data, clip: clips ? (r.clip ?? null) : null }))
+    },
+    async deleteFor(riderId, userId) {
+      const filter = userId ? `or=(rider_id.eq.${encodeURIComponent(riderId)},data->>userId.eq.${encodeURIComponent(userId)})` : `rider_id=eq.${encodeURIComponent(riderId)}`
+      const res = await call(`?${filter}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } })
+      return ((await res.json()) as unknown[]).length
     },
     async get(id) {
       const res = await call(`?select=data,clip&id=eq.${encodeURIComponent(id)}`)

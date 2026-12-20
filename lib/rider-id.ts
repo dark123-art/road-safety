@@ -15,3 +15,11 @@ export function getRiderId(): string {
   } catch {}
   return (cached = id)
 }
+
+/** Start over with a new anonymous id (after Delete my data). */
+export function resetRiderId() {
+  cached = null
+  try {
+    localStorage.removeItem(KEY)
+  } catch {}
+}

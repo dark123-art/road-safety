@@ -1,4 +1,5 @@
 import { applyReport } from './hazard-store'
+import { authEnabled } from './auth-server'
 import { getDetectionDb } from './detections/server-db'
 import { isNight } from './hazard-meta'
 import { SEED_HAZARDS } from './mock-data'
@@ -12,13 +13,14 @@ interface Store {
 const globalStore = globalThis as unknown as { __roadsense?: Store; __roadsenseReady?: Promise<Store> }
 
 /**
- * Hazards and passes live in memory. Set SEED_DEMO_HAZARDS=0 to start without the Chennai demo hazards.
+ * Hazards and passes live in memory. The public map starts empty; set SEED_DEMO_HAZARDS=1 to add the
+ * made-up Chennai hazards for a private demo server (the app's Demo ride shows them on the phone anyway).
  * Detections are stored permanently (lib/detections/server-db.ts), so after a restart the hazard list
  * is rebuilt from them: see getStoreReady().
  */
 export function getStore(): Store {
   if (!globalStore.__roadsense) {
-    const seed = process.env.SEED_DEMO_HAZARDS === '0' ? [] : structuredClone(SEED_HAZARDS)
+    const seed = process.env.SEED_DEMO_HAZARDS === '1' ? structuredClone(SEED_HAZARDS) : []
     globalStore.__roadsense = { hazards: seed, passes: [] }
   }
   return globalStore.__roadsense
@@ -36,13 +38,15 @@ export function getStoreReady(): Promise<Store> {
         if (!page.length) break
         for (const d of page.sort((a, b) => a.at - b.at)) {
           if (d.source !== 'phone' || d.label === 'false' || d.lat === null || d.lon === null) continue
+          // With sign-in set up, only signed-in riders' detections build the map (one person, one rider).
+          if (authEnabled() && !d.userId) continue
           const r = applyReport(store.hazards, {
             lat: d.lat,
             lon: d.lon,
             type: d.type,
             jolt: d.jolt,
             speedKmh: d.speedKmh,
-            riderId: d.riderId,
+            riderId: d.userId ? `u-${d.userId}` : d.riderId,
             at: new Date(d.at).toISOString(),
             night: isNight(new Date(d.at)),
           })
@@ -57,4 +61,10 @@ export function getStoreReady(): Promise<Store> {
     return store
   })()
   return globalStore.__roadsenseReady
+}
+
+/** Forget the hazard list so it is rebuilt from the stored detections (after a rider deletes their data). */
+export function resetStore() {
+  globalStore.__roadsense = undefined
+  globalStore.__roadsenseReady = undefined
 }

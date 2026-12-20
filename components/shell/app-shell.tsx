@@ -6,7 +6,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useApp } from '@/components/providers/app-provider'
 import { useRideContext } from '@/components/providers/ride-provider'
+import { useDemoOn } from '@/lib/demo-data'
 import { cn } from '@/lib/utils'
+import { AccountButton, AccountSheet } from './account'
 import { ConnectionStatus } from './connection-status'
 import { InstallAppButton } from './install-app'
 import { Logo } from './logo'
@@ -59,7 +61,10 @@ function Sidebar() {
         })}
       </nav>
       <div className="mt-auto flex flex-col gap-3 px-2">
-        <p className="text-xs leading-relaxed text-muted-foreground">The sample road and demo hazards are in Chennai. Your rides use your real location. Reports are anonymous.</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">Real reports from riders. Choose Demo ride to try it with made-up Chennai hazards (shown on your phone only).</p>
+        <Link href="/privacy" className="text-xs font-medium text-muted-foreground underline hover:text-foreground">
+          Privacy and your data
+        </Link>
       </div>
     </aside>
   )
@@ -104,6 +109,7 @@ function BottomTabs() {
 }
 
 function TopBar() {
+  const demo = useDemoOn()
   return (
     <header className="no-print sticky top-0 z-30 flex h-[calc(4rem+var(--sat))] items-center pt-[var(--sat)] justify-between gap-3 border-b bg-background/88 px-4 backdrop-blur-lg lg:px-8">
       <Link href="/ride" className="lg:hidden" aria-label="RoadSense home">
@@ -111,8 +117,14 @@ function TopBar() {
       </Link>
       <span className="hidden text-sm text-muted-foreground lg:block">Road safety for two-wheeler riders</span>
       <div className="flex items-center gap-1">
+        {demo && (
+          <span className="mr-1 rounded-full bg-primary/18 px-2.5 py-1 text-xs font-semibold text-primary-ink" title="Made-up hazards shown on this phone only">
+            Demo
+          </span>
+        )}
         <InstallAppButton className="mr-1" />
         <ConnectionStatus />
+        <AccountButton />
         <ThemeToggle />
       </div>
     </header>
@@ -153,6 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <BottomTabs />
+      <AccountSheet />
     </div>
   )
 }

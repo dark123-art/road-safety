@@ -1,6 +1,6 @@
+import { auth } from './auth'
 import { NETWORK } from './config'
 import { applyPass, applyReport } from './hazard-store'
-import { SEED_HAZARDS } from './mock-data'
 import type { Hazard, HazardReport, PassReport } from './types'
 
 export type DataSource = 'server' | 'mock'
@@ -23,7 +23,7 @@ class NetworkError extends Error {}
 
 /** Local copy used when the server cannot be reached, so the app keeps working on the road. */
 const mock = {
-  hazards: structuredClone(SEED_HAZARDS) as Hazard[],
+  hazards: [] as Hazard[],
   passes: [] as PassReport[],
 }
 
@@ -38,10 +38,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const timer = setTimeout(() => controller.abort(), NETWORK.timeoutMs)
   let res: Response
   try {
+    const authHeader = await auth.header()
     res = await fetch(path, {
       ...init,
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      headers: { 'Content-Type': 'application/json', ...authHeader, ...init?.headers },
     })
   } catch {
     throw new NetworkError('unreachable')
@@ -74,8 +75,9 @@ export const api = {
 
   postReport: (report: HazardReport) =>
     withFallback(
+      // hazard is null when the report was stored but not counted (rider not signed in).
       async () =>
-        (await request<{ hazard: Hazard }>('/api/reports', { method: 'POST', body: JSON.stringify(report) })).hazard,
+        (await request<{ hazard?: Hazard }>('/api/reports', { method: 'POST', body: JSON.stringify(report) })).hazard ?? null,
       () => {
         const result = applyReport(mock.hazards, report)
         mock.hazards = result.hazards
@@ -91,7 +93,7 @@ export const api = {
 
   postPass: (pass: PassReport) =>
     withFallback(
-      async () => (await request<{ hazard: Hazard }>('/api/passes', { method: 'POST', body: JSON.stringify(pass) })).hazard,
+      async () => (await request<{ hazard?: Hazard }>('/api/passes', { method: 'POST', body: JSON.stringify(pass) })).hazard ?? null,
       () => {
         const result = applyPass(mock.hazards, pass)
         mock.hazards = result.hazards

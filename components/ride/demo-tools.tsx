@@ -9,6 +9,7 @@ import { useRideContext } from '@/components/providers/ride-provider'
 import { btn } from '@/components/rs/states'
 import { useHazards } from '@/hooks/use-hazards'
 import { CROWD } from '@/lib/config'
+import { useDemoOn } from '@/lib/demo-data'
 import { HAZARD_META } from '@/lib/hazard-meta'
 import { SAMPLE_ROAD } from '@/lib/sample-road'
 import type { Scenario } from '@/lib/types'
@@ -25,6 +26,7 @@ const SCENARIOS: { value: Scenario; label: string }[] = [
 ]
 
 export function DemoTools() {
+  const demoOn = useDemoOn()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const { scenario, setScenario, sendReport, sendPass } = useApp()
@@ -74,6 +76,9 @@ export function DemoTools() {
     if (!h) toast('No confirmed hazard to replay yet')
   }
 
+  // Demo tools change demo data only, so they appear only while Demo ride is chosen.
+  if (!demoOn) return null
+
   return (
     <section className="rounded-2xl border border-dashed">
       <button
@@ -83,7 +88,7 @@ export function DemoTools() {
         aria-controls="demo-tools"
         className="flex h-14 w-full items-center justify-between px-4 text-sm font-semibold"
       >
-        Demo tools
+        Demo tools (this phone only)
         <ChevronDown className={cn('size-5 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
       <AnimatePresence initial={false}>
