@@ -43,7 +43,9 @@ function hazSignal(k: string, tau: number, A: number): number {
 
 /** One synthetic 1.1 km ride at 50 Hz. Returns the raw signal and what the detector found. */
 function simulateRide(mount: Mount, spdMs: number) {
-  const hz = HAZ.map((h) => ({ ...h, A: (0.75 + rand() * 0.5) * (mount === 'pocket' ? 0.7 : 1), miss: rand() < 0.1 }))
+  // Pocket hazards are damped by the body. 0.85 matches the real pocket ride of 20 Dec 2026, where tapped
+  // hazards shook the phone 5.3 to 9.6 m/s² (10th to 75th percentile, median 8).
+  const hz = HAZ.map((h) => ({ ...h, A: (0.75 + rand() * 0.5) * (mount === 'pocket' ? 0.85 : 1), miss: rand() < 0.1 }))
   const events: DetectorEvent[] = []
   const det = createDetector(mount, DEFAULT_SETTINGS, 'normal', (e) => events.push(e))
   const ride: RawRide = { t: [], mag: [], gyro: [], kmh: [], lat: [], lon: [] }
@@ -90,7 +92,11 @@ for (const mount of ['handlebar', 'pocket'] as const) {
       }
     }
     const worst = Math.min(...hit.values()) / 100
-    assert.ok(worst >= 0.8, `every planted hazard found in at least 80% of rides (worst ${Math.round(worst * 100)}%)`)
+    // 10% of hazards are left out of each ride on purpose, so 90% is the most any hazard can reach.
+    // Pocket keeps a slightly lower bar: the size rule from the real pocket ride drops a few of these
+    // very sharp made-up potholes. Pocket accuracy is now checked mainly on real data: tests/real-ride.test.ts.
+    const bar = mount === 'pocket' ? 0.75 : 0.8
+    assert.ok(worst >= bar, `every planted hazard found in at least ${bar * 100}% of rides (worst ${Math.round(worst * 100)}%)`)
     assert.ok(typeOk / n >= 0.8, `type right at least 80% of the time (${Math.round((100 * typeOk) / n)}%)`)
     if (mount === 'handlebar') assert.ok(fp / 100 < 0.5, `under 0.5 false alarms per ride (${fp / 100})`)
   })

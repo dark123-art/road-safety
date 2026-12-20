@@ -34,6 +34,7 @@ const HANDLEBAR_FIELDS: Field[] = [
 const BODY_FIELDS: Field[] = [
   { key: 'thr', label: 'Trigger level', min: 1, max: 6, step: 0.1, unit: '×', hint: 'Jolt energy compared with the noise from riding. Higher = fewer false alarms.' },
   { key: 'abs', label: 'Smallest jolt', min: 0.3, max: 4, step: 0.05, unit: 'm/s²', hint: 'A jolt smaller than this never counts, however quiet the road.' },
+  { key: 'raw', label: 'Smallest real shake', min: 0.01, max: 10, step: 0.25, unit: 'm/s²', hint: 'The phone must shake at least this hard. Real hazards shook a pocket phone 5 to 10 m/s²; leg movement less. Works without a gyroscope.' },
   { key: 'pk', label: 'Peak above noise', min: 1.5, max: 6, step: 0.1, unit: '×', hint: 'The single biggest reading must also stand out this much.' },
   { key: 'hp', label: 'Leg-movement filter', min: 1, max: 10, step: 0.5, unit: 'Hz', hint: 'Removes slower movement like pedalling or leg swing. Higher removes more.' },
   { key: 'gyro', label: 'Ignore when the phone turns faster than', min: 2, max: 20, step: 0.5, unit: 'rad/s', hint: 'A phone turning in the pocket is not a road hazard.' },
