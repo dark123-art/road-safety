@@ -12,6 +12,7 @@ interface RoadSenseSensorsPlugin {
   /** Added in app 1.0.6: older apps reject this call, which counts as "not available". */
   languageAvailable(opts: { lang: string }): Promise<{ available: boolean }>
   openBatterySettings(): Promise<void>
+  keepScreenOn(opts: { on: boolean }): Promise<void>
   addListener(event: 'motion', fn: (d: { t: number[]; mag: number[]; gyro: number[] }) => void): Promise<PluginListenerHandle>
   addListener(
     event: 'location',
@@ -114,4 +115,24 @@ export function speakText(text: string, lang = 'en-IN') {
   u.rate = 1.05
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(u)
+}
+
+let screenLock: { release: () => Promise<void> } | null = null
+
+/**
+ * Keep the screen awake (handlebar mount or navigation) or let it sleep. The Android app uses the window
+ * flag (needs app version with keepScreenOn; older apps ignore it); browsers use the Screen Wake Lock API.
+ */
+export function keepScreenOn(on: boolean) {
+  if (Capacitor.isNativePlatform()) void RoadSenseSensors.keepScreenOn({ on }).catch(() => {})
+  const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
+  if (on && !screenLock && document.visibilityState === 'visible') {
+    void nav.wakeLock
+      ?.request('screen')
+      .then((l) => (screenLock = l))
+      .catch(() => {})
+  } else if (!on && screenLock) {
+    void screenLock.release().catch(() => {})
+    screenLock = null
+  }
 }
