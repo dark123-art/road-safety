@@ -173,6 +173,9 @@ function StartCard({ onStart, phonePosition, onPhonePosition, sensorMode, onSens
             </button>
           </p>
         )}
+        <Link href="/replay" className="self-center text-sm font-medium text-primary-ink underline">
+          Watch a real test ride replay
+        </Link>
         <Link href="/privacy" className="self-center text-xs text-muted-foreground underline">
           Privacy and your data
         </Link>

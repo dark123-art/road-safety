@@ -12,7 +12,8 @@ export interface AuthUser {
 const url = () => (process.env.SUPABASE_URL ?? '').replace(/\/$/, '')
 const key = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
 
-export const authEnabled = () => Boolean(url() && key())
+/** Sign-in shows only with SIGN_IN=1 (after the Supabase email template is set up) and Supabase configured. */
+export const authEnabled = () => Boolean(url() && key()) && process.env.SIGN_IN === '1'
 
 /**
  * With REQUIRE_SIGN_IN=1, only signed-in riders' reports confirm hazards (one person, one rider).
