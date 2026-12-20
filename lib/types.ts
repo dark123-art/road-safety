@@ -18,6 +18,8 @@ export interface Hazard {
   safeSpeedKmh: number
   place: string
   riderIds?: string[]
+  /** How many reports called it each type; the map shows the most common one. */
+  votes?: Partial<Record<HazardType, number>>
 }
 
 export interface Stretch {

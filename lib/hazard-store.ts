@@ -2,9 +2,16 @@ import { CROWD } from './config'
 import { haversineM } from './geo'
 import { safeSpeedFor } from './hazard-meta'
 import { nearestPlace } from './places'
-import type { Hazard, HazardReport, PassReport } from './types'
+import type { Hazard, HazardReport, HazardType, PassReport } from './types'
 
 const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** The type most reports agree on; a tie keeps the current type. */
+function majority(votes: Partial<Record<HazardType, number>>, current: HazardType): HazardType {
+  let best = current
+  for (const [t, n] of Object.entries(votes) as [HazardType, number][]) if (n > (votes[best] ?? 0)) best = t
+  return best
+}
 
 /** Merge a rider's report into the shared list. Several different riders within 15 m confirm a hazard. */
 export function applyReport(hazards: Hazard[], r: HazardReport): { hazards: Hazard[]; hazard: Hazard } {
@@ -25,9 +32,14 @@ export function applyReport(hazards: Hazard[], r: HazardReport): { hazards: Haza
     const riders = isNewRider ? h.riders + 1 : h.riders
     const weight = Math.max(1, h.riders)
     const jolt = round1((h.jolt * weight + r.jolt) / (weight + 1))
+    // Majority vote: one phone calling a speed breaker a pothole no longer turns it into a pothole.
+    const votes = { ...(h.votes ?? { [h.type]: 1 }) }
+    votes[r.type] = (votes[r.type] ?? 0) + 1
+    const type = majority(votes, h.type)
     const updated: Hazard = {
       ...h,
-      type: r.type === 'pothole' ? 'pothole' : h.type,
+      type,
+      votes,
       riders,
       riderIds: isNewRider ? [...riderIds, r.riderId] : riderIds,
       jolt,
@@ -36,7 +48,7 @@ export function applyReport(hazards: Hazard[], r: HazardReport): { hazards: Haza
       cleanPasses: 0,
       fixed: false,
       nightCount: h.nightCount + (r.night ? 1 : 0),
-      safeSpeedKmh: safeSpeedFor(r.type === 'pothole' ? 'pothole' : h.type, jolt),
+      safeSpeedKmh: safeSpeedFor(type, jolt),
     }
     const next = hazards.slice()
     next[nearestIdx] = updated
@@ -46,6 +58,7 @@ export function applyReport(hazards: Hazard[], r: HazardReport): { hazards: Haza
   const created: Hazard = {
     id: `h-${Date.now().toString(36)}-${Math.round(Math.abs(r.lat * 1e6) % 1e4)}`,
     type: r.type,
+    votes: { [r.type]: 1 },
     lat: r.lat,
     lon: r.lon,
     jolt: round1(r.jolt),
